@@ -1,5 +1,13 @@
 # 版本更新日志
 
+## V2.0.1 — 2026-11-25 修复版
+
+- 修复零字节 .docx 文件无法打开的问题。
+- 零字节 .docx 现在按空白文稿打开，可直接输入并保存为新的 DOCX 内容。
+- 正常的空白 DOCX、新建文稿和双文稿分屏行为保持不变。
+- 便携包：`release/PaperScape-v2.0.1-Cleanroom-Portable.zip`。
+- SHA256：`89759C96BBE4D3798C356A90A46CBB9727C185EA7D44EDA3A65E96EF00B6D460`。
+
 ## V2.0.0 — 2026-11-22 正式发布
 
 - 正式发布 Windows 绿色便携包：`release/PaperScape-v2.0.0-Cleanroom-Portable.zip`。

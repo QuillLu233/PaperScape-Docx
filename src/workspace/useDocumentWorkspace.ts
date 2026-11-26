@@ -191,6 +191,36 @@ export function useDocumentWorkspace(autoSave = true): DocumentWorkspace {
         if (!selected) return false;
         const payload = await readWorkspaceDocx(selected);
         const bytes = new Uint8Array(payload.bytes);
+        const parent = parentPath(payload.path);
+        const title = fileTitle(payload.name);
+
+        // Some tools create a zero-byte .docx before the first save. Treat it
+        // as an empty manuscript instead of failing inside the ZIP reader.
+        if (payload.size === 0 || bytes.byteLength === 0) {
+          setRoot(parent);
+          setTree(await listWorkspaceTree(parent));
+          setDocument({
+            path: payload.path,
+            name: payload.name,
+            title,
+            doc: structuredClone(EMPTY_DOC),
+            characterCount: 0,
+            excerpt: '',
+            modified: payload.modified,
+            size: payload.size,
+            risk: EMPTY_RISK,
+            readOnly: false,
+            overwriteAuthorized: false,
+            backupPath: '',
+            dirty: false,
+            savedAt: Date.now(),
+            root: parent,
+          });
+          await addRecentItem('docx', payload.path);
+          await refreshRecent();
+          return true;
+        }
+
         const { importDocx } = await import('../docx/importDocx');
         const file = new File([bytes as BlobPart], payload.name, {
           type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -199,11 +229,10 @@ export function useDocumentWorkspace(autoSave = true): DocumentWorkspace {
           importDocx(file),
           inspectDocxRisk(bytes),
         ]);
-        const title = fileTitle(payload.name);
         const recoveryKey = payload.path;
         await loadRecovery(recoveryKey);
-        setRoot(parentPath(payload.path));
-        setTree(await listWorkspaceTree(parentPath(payload.path)));
+        setRoot(parent);
+        setTree(await listWorkspaceTree(parent));
         setDocument({
           path: payload.path,
           name: payload.name,
@@ -219,7 +248,7 @@ export function useDocumentWorkspace(autoSave = true): DocumentWorkspace {
           backupPath: '',
           dirty: false,
           savedAt: Date.now(),
-          root: parentPath(payload.path),
+          root: parent,
         });
         await addRecentItem('docx', payload.path);
         await refreshRecent();
