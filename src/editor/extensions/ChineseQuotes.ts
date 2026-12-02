@@ -25,7 +25,9 @@ export function normalizeChineseQuote(
 ): '“' | '”' {
   const right = after.slice(0, 1);
   const trimmedBefore = before.trimEnd();
-  const opensHere = trimmedBefore === '' || OPEN_CONTEXT.test(trimmedBefore);
+  // At a paragraph start, the IME may deliberately produce a closing quote
+  // that closes dialogue opened in the previous paragraph. Do not override it.
+  const opensHere = OPEN_CONTEXT.test(trimmedBefore);
   const depth = countOpenQuotes(before);
 
   if (opensHere) return '“';

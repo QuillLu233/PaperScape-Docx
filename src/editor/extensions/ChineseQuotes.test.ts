@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { normalizeChineseQuote } from './ChineseQuotes';
 
 describe('Chinese quote input direction', () => {
-  it('opens a quoted passage at a paragraph start or after a colon', () => {
-    expect(normalizeChineseQuote('', '源氏。', '”')).toBe('“');
+  it('opens a quoted passage after a colon', () => {
+    expect(normalizeChineseQuote('', '源氏。', '”')).toBe('”');
+    expect(normalizeChineseQuote('', '源氏。', '“')).toBe('“');
     expect(normalizeChineseQuote('他说：', '你好', '”')).toBe('“');
     expect(normalizeChineseQuote('', '你好', '“')).toBe('“');
+  });
+
+  it('preserves an explicit closing quote at a paragraph start', () => {
+    expect(normalizeChineseQuote('', '这一段对话结束。', '”')).toBe('”');
+    expect(normalizeChineseQuote('', '', '”')).toBe('”');
   });
 
   it('closes an already opened quote after body text', () => {

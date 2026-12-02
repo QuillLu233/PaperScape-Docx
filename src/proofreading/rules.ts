@@ -234,16 +234,10 @@ export function collectProofreadingIssues(
     const top = stack[stack.length - 1];
     if (top && top.close === char) {
       stack.pop();
-    } else if (!isParagraphOpening(text, index)) {
-      add(
-        'punctuation-pair',
-        index,
-        index + 1,
-        char,
-        `${PAIR_LABELS[char] ?? '右引号/右括号'}缺少对应的${PAIR_LABELS[pair[0]] ?? '左引号/左括号'}。`,
-        `检查“${pair[0]}${pair[1]}”的配对。`,
-      );
     }
+    // A closing quote may legitimately close dialogue that started in an
+    // earlier paragraph. Do not flag orphan closing marks; only unclosed
+    // opening marks are useful proofreading signals.
   }
   for (const unclosed of stack) {
     if (isParagraphOpening(text, unclosed.index)) continue;

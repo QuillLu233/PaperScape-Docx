@@ -23,7 +23,7 @@ PaperScape 是一个面向 Windows 的安静写作空间。V1.1 已完成文件�
 
 ## V2.0 正式版
 - 2.0.0 正式发布：DOCX 双文稿分屏、Windows 系统音乐控制台、13 款官方环境预设。
-- 2.0.1 修复零字节 .docx 无法打开的问题。
+- 2.0.1 修复零字节 .docx 无法打开、中文引号段首输入和跨段校对误报。
 - 文件栏右键菜单、分屏中线、默认跟随主题界面配色已修复。
 - 环境动效功能已彻底移除。
 - Cleanroom 包使用独立应用标识 `com.paperscape.cleanroom`，不读取现有 PaperScape 的最近项目、主题或会话记录。
@@ -33,7 +33,7 @@ PaperScape 是一个面向 Windows 的安静写作空间。V1.1 已完成文件�
 - Phase 1.1 新增：13 款官方环境预设（含节日主题）、统一主题 Tokens、四类界面配色、自适应正文颜色、纸张/沉浸双模式参数、官方/自定义预设选择器、版本化 JSON 导入导出
 - 应用预设时界面配色默认跟随环境；显式选择经典配色后，切换主题保留用户选择。
 - 修复最大化/还原后窗口尺寸增长，并确保 WebView2 视口无需点击边框即可刷新。
-- 正式便携包：`release/PaperScape-v2.0.1-Cleanroom-Portable.zip`（3,315,803 字节，SHA256 `89759C96BBE4D3798C356A90A46CBB9727C185EA7D44EDA3A65E96EF00B6D460`）
+- 正式便携包：`release/PaperScape-v2.0.1-Cleanroom-Portable.zip`（3,315,945 字节，SHA256 `3FC6FDA54935F1E605B962FFEA7298A52AF367401E2D838D1A349B20FCE50D9E`）
 - 详细计划与限制见 [V2_DEVELOPMENT_PLAN.md](V2_DEVELOPMENT_PLAN.md)
 
 ## V1.1.2 绿色便携版

@@ -31,6 +31,8 @@ describe('Chinese proofreading rules', () => {
   it('does not flag a dialogue quote that continues from the previous paragraph', () => {
     expect(collectProofreadingIssues('“这一段对话从上一段延续下来。')).toHaveLength(0);
     expect(collectProofreadingIssues('“源氏。”千鸟匠')).toHaveLength(0);
+    expect(collectProofreadingIssues('”这一段对话在这里结束。')).toHaveLength(0);
+    expect(collectProofreadingIssues('他走了。”')).toHaveLength(0);
   });
 
   it('flags English punctuation inside Chinese but not English-only text', () => {
