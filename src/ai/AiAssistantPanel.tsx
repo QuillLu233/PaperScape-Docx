@@ -8,19 +8,21 @@ import {
   startAiChat,
 } from './api';
 import { parseAnalysis } from './analysis';
+import { applyPlan, planApply } from './apply';
+import { toPlainSuggestion } from './applyText';
 import { createDocumentContext, readDocumentContext } from './documentContext';
 import { MarkdownView } from './MarkdownView';
 import { buildPrompt } from './promptEngine';
 import { loadAiPreferences, saveAiPreferences } from './preferences';
 import type {
+  AiAssistantTask,
   AiConnection,
   AiMessage,
-  AiPromptAction,
   AiStreamEvent,
   AiWritingPreferences,
 } from './types';
 
-type PanelTask = Extract<AiPromptAction, 'polish' | 'analysis' | 'continue' | 'chat'>;
+type PanelTask = AiAssistantTask;
 type ContextSource = 'selection' | 'manual';
 
 interface AiTurn {
@@ -29,12 +31,22 @@ interface AiTurn {
   content: string;
   task?: PanelTask;
   error?: boolean;
+  snapshot?: RequestSnapshot;
+  resolved?: 'accepted' | 'kept' | 'discarded';
 }
 
 interface RequestSnapshot {
   messages: AiMessage[];
   connectionId: string;
   model: string;
+  task: PanelTask;
+  documentKey: string;
+  from: number;
+  to: number;
+  sourceText: string;
+  version: number;
+  documentHash: string;
+  editableRange: boolean;
 }
 
 const TASKS: Array<{ id: PanelTask; label: string; hint: string }> = [
@@ -59,6 +71,15 @@ function createId(): string {
     return crypto.randomUUID();
   }
   return `ai-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function hashText(value: string): string {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16);
 }
 
 function readPanelWidth(): number {
@@ -86,13 +107,17 @@ async function copyText(text: string): Promise<void> {
 
 interface AiAssistantPanelProps {
   editor: Editor | null;
+  documentKey: string;
   documentTitle: string;
+  initialTask?: PanelTask | null;
   onClose: () => void;
 }
 
 export function AiAssistantPanel({
   editor,
+  documentKey,
   documentTitle,
+  initialTask = null,
   onClose,
 }: AiAssistantPanelProps) {
   const [connections, setConnections] = useState<AiConnection[]>([]);
@@ -118,6 +143,7 @@ export function AiAssistantPanel({
   const [copiedId, setCopiedId] = useState('');
   const [width, setWidth] = useState(readPanelWidth);
   const [selectionVersion, setSelectionVersion] = useState(0);
+  const [editorRevision, setEditorRevision] = useState(0);
   const requestRef = useRef('');
   const lastRequestRef = useRef<RequestSnapshot | null>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
@@ -127,6 +153,20 @@ export function AiAssistantPanel({
     () => connections.find((connection) => connection.id === connectionId) ?? connections[0],
     [connectionId, connections],
   );
+
+  useEffect(() => {
+    if (initialTask) setTask(initialTask);
+  }, [initialTask]);
+
+  useEffect(() => {
+    setEditorRevision(0);
+    if (!editor) return;
+    const bump = () => setEditorRevision((current) => current + 1);
+    editor.on('update', bump);
+    return () => {
+      editor.off('update', bump);
+    };
+  }, [editor]);
 
   useEffect(() => {
     let active = true;
@@ -322,7 +362,7 @@ export function AiAssistantPanel({
               },
             ]
           : []),
-        { id: requestId, role: 'assistant', content: '', task: displayTask },
+        { id: requestId, role: 'assistant', content: '', task: displayTask, snapshot },
       ]);
       try {
         await startAiChat({
@@ -379,10 +419,22 @@ export function AiAssistantPanel({
       setError(promptError instanceof Error ? promptError.message : '无法构建提示词');
       return;
     }
-    const snapshot = {
+    const selection = editor?.state.selection;
+    const from = selection?.from ?? 0;
+    const to = selection?.to ?? from;
+    const snapshot: RequestSnapshot = {
       messages,
       connectionId: selectedConnection.id,
       model: model.trim() || selectedConnection.model,
+      task,
+      documentKey,
+      from,
+      to,
+      sourceText: context.selection,
+      version: editorRevision,
+      documentHash: editor ? hashText(editor.state.doc.textContent) : '',
+      editableRange:
+        Boolean(editor) && (source === 'selection' ? from < to || task === 'continue' : false),
     };
     lastRequestRef.current = snapshot;
     await startRequest(
@@ -428,6 +480,61 @@ export function AiAssistantPanel({
       window.setTimeout(() => setCopiedId(''), 1600);
     } catch {
       setError('复制失败');
+    }
+  };
+
+  const applyTurn = async (turn: AiTurn, mode: 'replace-selection' | 'insert-after') => {
+    const snapshot = turn.snapshot;
+    if (!snapshot) return;
+    if (!editor || editor.isDestroyed) {
+      setError('当前没有可用的编辑器，结果已保留，可复制后手动使用');
+      return;
+    }
+    if (snapshot.documentKey !== documentKey) {
+      setError('这段结果绑定的是另一份文稿。请切回原文稿后再应用，或复制结果。');
+      return;
+    }
+    if (!snapshot.editableRange) {
+      setError('这段结果来自手动输入，没有可替换的原文位置；请复制结果。');
+      return;
+    }
+    const currentText = editor.state.doc.textBetween(
+      snapshot.from,
+      snapshot.to,
+      '\n',
+      '\n',
+    );
+    const sourceChanged =
+      snapshot.sourceText.length > 0 && currentText.trim() !== snapshot.sourceText.trim();
+    if (sourceChanged) {
+      setError('原文位置的内容已经改变，无法安全替换。请复制结果后手动调整。');
+      return;
+    }
+    const hashChanged = snapshot.documentHash !== hashText(editor.state.doc.textContent);
+    if (hashChanged || snapshot.version !== editorRevision) {
+      const confirmed = window.confirm(
+        `原文在生成后发生过修改。仍要按原选区应用「${TASK_LABELS[turn.task ?? 'polish']}」结果吗？`,
+      );
+      if (!confirmed) return;
+    }
+    try {
+      const plan = planApply(
+        {
+          requestId: turn.id,
+          text: toPlainSuggestion(turn.content),
+          range: { from: snapshot.from, to: snapshot.to },
+        },
+        mode,
+        editor.state.doc.content.size,
+      );
+      if (!applyPlan(editor, plan)) throw new Error('编辑器拒绝了这次修改');
+      setTurns((current) =>
+        current.map((item) => (item.id === turn.id ? { ...item, resolved: 'accepted' } : item)),
+      );
+      setStatus('已应用到编辑器，可撤销');
+      setError('');
+    } catch (applyError) {
+      setError(applyError instanceof Error ? applyError.message : '应用修改失败');
     }
   };
 
@@ -658,6 +765,8 @@ export function AiAssistantPanel({
               turn.task === 'analysis' && !streaming && turn.content.trim()
                 ? parseAnalysis(turn.content)
                 : null;
+            const snapshot = turn.snapshot;
+            const otherDocument = Boolean(snapshot && snapshot.documentKey !== documentKey);
             return (
               <div className={`ai-turn ai-turn-assistant${turn.error ? ' is-error' : ''}`} key={turn.id}>
                 <div className="ai-turn-head">
@@ -668,7 +777,7 @@ export function AiAssistantPanel({
                         {copiedId === turn.id ? '已复制' : '复制'}
                       </button>
                     ) : null}
-                    {!streaming && turn.content && turn.id === turns[turns.length - 1]?.id ? (
+                    {!streaming && !turn.resolved && turn.content && turn.id === turns[turns.length - 1]?.id ? (
                       <>
                         <button type="button" className="text-button" onClick={() => void regenerate()}>
                           重新生成
@@ -688,6 +797,17 @@ export function AiAssistantPanel({
                     ) : null}
                   </div>
                 </div>
+                {turn.task === 'polish' && snapshot?.sourceText ? (
+                  <div className="ai-original">
+                    <span>原文</span>
+                    <p>{snapshot.sourceText}</p>
+                  </div>
+                ) : null}
+                {otherDocument ? (
+                  <div className="ai-result-warning">
+                    这段结果来自另一份文稿。切回原文稿后可应用，或直接复制。
+                  </div>
+                ) : null}
                 {turn.content ? (
                   analysis ? (
                     <div className="ai-analysis">
@@ -710,6 +830,75 @@ export function AiAssistantPanel({
                 ) : (
                   <div className="ai-typing">正在生成<span>…</span></div>
                 )}
+                {!streaming && turn.content && !turn.resolved && snapshot ? (
+                  <div className="ai-result-actions">
+                    {turn.task === 'polish' && snapshot.editableRange ? (
+                      <>
+                        <button
+                          type="button"
+                          className="primary-button"
+                          disabled={otherDocument}
+                          onClick={() => void applyTurn(turn, 'replace-selection')}
+                        >
+                          接受修改
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() =>
+                            setTurns((current) =>
+                              current.map((item) =>
+                                item.id === turn.id ? { ...item, resolved: 'kept' } : item,
+                              ),
+                            )
+                          }
+                        >
+                          保留原文
+                        </button>
+                      </>
+                    ) : null}
+                    {turn.task === 'continue' ? (
+                      <>
+                        <button
+                          type="button"
+                          className="primary-button"
+                          disabled={otherDocument}
+                          onClick={() => void applyTurn(turn, 'insert-after')}
+                        >
+                          插入到光标位置
+                        </button>
+                        <button type="button" className="secondary-button" onClick={() => void copy(turn)}>
+                          复制
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() =>
+                            setTurns((current) =>
+                              current.map((item) =>
+                                item.id === turn.id ? { ...item, resolved: 'discarded' } : item,
+                              ),
+                            )
+                          }
+                        >
+                          放弃
+                        </button>
+                      </>
+                    ) : null}
+                    {turn.task === 'polish' && !snapshot.editableRange ? (
+                      <span className="ai-result-note">手动输入的结果只能复制。</span>
+                    ) : null}
+                  </div>
+                ) : null}
+                {turn.resolved ? (
+                  <div className="ai-result-resolved">
+                    {turn.resolved === 'accepted'
+                      ? '已应用到编辑器'
+                      : turn.resolved === 'kept'
+                        ? '已保留原文'
+                        : '已放弃这条结果'}
+                  </div>
+                ) : null}
               </div>
             );
           })}

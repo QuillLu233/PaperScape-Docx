@@ -80,6 +80,11 @@ export type AiPromptAction =
   | 'chat'
   | 'custom';
 
+export type AiAssistantTask = Extract<
+  AiPromptAction,
+  'polish' | 'analysis' | 'continue' | 'chat'
+>;
+
 export type AiRewriteIntensity = 'light' | 'balanced' | 'strong';
 export type AiWritingStyle = 'preserve' | 'concise' | 'literary' | 'plain';
 export type AiContextRange = 'selection' | 'paragraph' | 'window';

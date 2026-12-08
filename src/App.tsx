@@ -19,6 +19,7 @@ import { SplitPaneHeader } from './components/SplitPaneHeader';
 import { MusicMini, MusicPanel } from './components/MusicConsole';
 import { useSystemMedia } from './media/useSystemMedia';
 import { AiAssistantPanel } from './ai/AiAssistantPanel';
+import type { AiAssistantTask } from './ai/types';
 import { FocusOverlay } from './components/FocusOverlay';
 import { HistoryDialog } from './components/HistoryDialog';
 import { Icon } from './components/Icon';
@@ -178,6 +179,7 @@ export default function App() {
   );
   const [focusMode, setFocusMode] = useState(false);
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [aiTaskRequest, setAiTaskRequest] = useState<AiAssistantTask | null>(null);
   const focusAutoFullscreenRef = useRef(false);
   const previousFocusModeRef = useRef(false);
 
@@ -1206,12 +1208,31 @@ export default function App() {
     />
   );
 
+  const openAiPanel = useCallback(
+    (task: AiAssistantTask | null = null) => {
+      if (!isProjectOpen && !isDocumentMode) return;
+      setAiTaskRequest(task);
+      setAiPanelOpen(true);
+    },
+    [isDocumentMode, isProjectOpen],
+  );
+
   const toggleAiPanel = useCallback(() => {
     if (!isProjectOpen && !isDocumentMode) return;
-    setAiPanelOpen((current) => !current);
-  }, [isDocumentMode, isProjectOpen]);
+    if (aiPanelOpen) {
+      setAiPanelOpen(false);
+      return;
+    }
+    openAiPanel();
+  }, [aiPanelOpen, isDocumentMode, isProjectOpen, openAiPanel]);
 
   const closeAiPanel = useCallback(() => setAiPanelOpen(false), []);
+
+  const handleAiAction = useCallback(
+    (task: AiAssistantTask) => openAiPanel(task),
+    [openAiPanel],
+  );
+  const handleAiMore = useCallback(() => openAiPanel(null), [openAiPanel]);
 
   const toggleSettingsPanel = useCallback(() => {
     if (aiPanelOpen) {
@@ -1400,6 +1421,8 @@ export default function App() {
                       onDocZoomChange={setDocZoom}
                       onEditorReady={setLeftTiptapEditor}
                       onActivate={() => setActivePane('left')}
+                      onAiAction={handleAiAction}
+                      onAiMore={handleAiMore}
                       onToggleAi={toggleAiPanel}
                       aiOpen={aiPanelOpen}
                       proofreadingEnabled={proofreading.enabled}
@@ -1477,6 +1500,8 @@ export default function App() {
                             onDocZoomChange={setRightZoom}
                             onEditorReady={setRightTiptapEditor}
                             onActivate={() => setActivePane('right')}
+                            onAiAction={handleAiAction}
+                            onAiMore={handleAiMore}
                             header={
                               <SplitPaneHeader
                                 document={rightDocument}
@@ -1538,7 +1563,9 @@ export default function App() {
             {aiPanelOpen ? (
               <AiAssistantPanel
                 editor={activeTiptapEditor}
-                documentTitle={activeDocument?.name ?? '未命名文稿'}
+                documentKey={activeDocumentView?.path ?? 'untitled-docx'}
+                documentTitle={activeDocumentView?.name ?? '未命名文稿'}
+                initialTask={aiTaskRequest}
                 onClose={closeAiPanel}
               />
             ) : (
@@ -1572,6 +1599,8 @@ export default function App() {
               docZoom={docZoom}
               onDocZoomChange={setDocZoom}
               onEditorReady={setLeftTiptapEditor}
+              onAiAction={handleAiAction}
+              onAiMore={handleAiMore}
               onToggleAi={toggleAiPanel}
               aiOpen={aiPanelOpen}
               proofreadingEnabled={proofreading.enabled}
@@ -1585,7 +1614,9 @@ export default function App() {
             {aiPanelOpen ? (
               <AiAssistantPanel
                 editor={leftTiptapEditor}
+                documentKey={activeChapter?.id ?? 'untitled-chapter'}
                 documentTitle={activeChapter?.title ?? '未命名章节'}
+                initialTask={aiTaskRequest}
                 onClose={closeAiPanel}
               />
             ) : (

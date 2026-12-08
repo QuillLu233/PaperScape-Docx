@@ -24,6 +24,8 @@ import { countCharacters, excerpt, formatCount } from '../lib/text';
 import { EditorToolbar } from './EditorToolbar';
 import { FindReplaceBar } from './FindReplaceBar';
 import { ProofreadingPopover } from './ProofreadingPopover';
+import { AiSelectionMenu } from '../ai/AiSelectionMenu';
+import type { AiAssistantTask } from '../ai/types';
 
 export interface EditorPaneHandle {
   focus: () => void;
@@ -50,6 +52,8 @@ interface EditorPaneProps {
   onActivate?: () => void;
   onToggleAi?: () => void;
   aiOpen?: boolean;
+  onAiAction?: (task: AiAssistantTask) => void;
+  onAiMore?: () => void;
   proofreadingEnabled?: boolean;
   proofreadingDictionary?: string[];
   proofreadingIgnored?: string[];
@@ -78,6 +82,8 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
     onActivate,
     onToggleAi,
     aiOpen = false,
+    onAiAction,
+    onAiMore,
     proofreadingEnabled = false,
     proofreadingDictionary = [],
     proofreadingIgnored = [],
@@ -597,6 +603,15 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
       </div>
 
       <div ref={dropIndicatorRef} className="editor-drop-caret" aria-hidden="true" />
+
+      {onAiAction && onAiMore ? (
+        <AiSelectionMenu
+          editor={editor}
+          enabled={!readOnly && !aiOpen}
+          onAction={onAiAction}
+          onMore={onAiMore}
+        />
+      ) : null}
 
       {proofreadingPopup ? (
         <ProofreadingPopover
