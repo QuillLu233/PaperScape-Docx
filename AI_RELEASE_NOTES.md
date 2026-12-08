@@ -1,12 +1,12 @@
-# PaperScape AI 2.1 开发版发布说明
+# PaperScape AI 2.1 终测版发布说明
 
 ## 范围
 
-PaperScape AI Writing Assistant 阶段 1–4，基于 2.1.0-dev.0 开发分支。
+PaperScape AI Writing Assistant 阶段 1–4，基于 2.1.0-rc.1 终测分支。
 
 ```text
 分支：dev/2.1
-包：release/2.1-dev/PaperScape-v2.1.0-dev.0-Portable.zip
+包：release/2.1-rc/PaperScape-v2.1.0-rc.1-Portable.zip
 ```
 
 ## 功能
@@ -56,6 +56,8 @@ Rust：26 个测试通过
 TypeScript：通过
 Tauri Release：通过
 ```
+
+终测包使用 `com.paperscape.cleanroom`，继承 2.0 记忆；升级前备份 cleanroom 数据目录。
 
 实际验证：
 

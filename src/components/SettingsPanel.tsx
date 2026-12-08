@@ -452,8 +452,8 @@ export const SettingsPanel = memo(function SettingsPanel({
         </section>
 
         <div className="settings-version">
-          <span>2.1.0-dev.0</span>
-          <span>开发版</span>
+          <span>2.1.0-rc.1</span>
+          <span>终测版</span>
         </div>
       </div>
     </aside>

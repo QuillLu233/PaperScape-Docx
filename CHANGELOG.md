@@ -1,5 +1,14 @@
 # 版本更新日志
 
+## V2.1.0-rc.1 — 2026-12-08 终测版
+
+- 2.1 终测包：`release/2.1-rc/PaperScape-v2.1.0-rc.1-Portable.zip`。
+- 使用 `com.paperscape.cleanroom`，继承 2.0 的主题、最近项目和设置。
+- 与 2.0 共用 WebView2 数据目录，不重复生成缓存。
+- AI 总开关、DeepSeek 模型建议、最大化单次 resize、星形 AI 入口包含在终测包中。
+- 前端 36 个测试文件、131 个测试通过；Rust 26 个测试通过。
+- 升级前备份 `%LOCALAPPDATA%\com.paperscape.cleanroom` 与 `%APPDATA%\com.paperscape.cleanroom`。
+
 ## V2.1.0-dev.0 — 2026-12-08 开发准备
 
 - 新建 `dev/2.1` 开发分支。
