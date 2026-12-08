@@ -1,5 +1,14 @@
 # PaperScape AI 使用说明（2.1 开发阶段 1）
 
+## 从 2.0 继承记忆
+
+当前有两个 2.1 开发包：
+
+- `PaperScape-v2.1.0-dev.0-Portable.zip`：`com.paperscape.dev21`，完全隔离，适合测试。
+- `PaperScape-v2.1.0-dev.0-Shared-Portable.zip`：`com.paperscape.cleanroom`，与 2.0 共用数据和 WebView2 缓存，可继承主题、最近项目和设置。
+
+共享数据包不会复制 2.0 数据，也不会多生成一个 WebView2 配置目录。2.0 和共享 2.1 不要同时运行；升级前备份两个 cleanroom 数据目录。
+
 ## 总开关
 
 设置 → AI 与模型 → **启用 AI 助手**。

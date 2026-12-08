@@ -35,3 +35,12 @@ PaperScape-v2.1.0-dev.0-Portable.zip
 3. 系统需要已有 WebView2 Runtime。
 
 开发包可能包含未完成功能。发布验证使用单独的测试文稿目录。
+
+
+## 共享数据包
+
+`PaperScape-v2.1.0-dev.0-Shared-Portable.zip` 使用 `com.paperscape.cleanroom`，与 2.0 正式版共用数据目录，可读取 2.0 的主题、最近项目和设置。
+
+普通 `PaperScape-v2.1.0-dev.0-Portable.zip` 使用 `com.paperscape.dev21`，完全隔离。
+
+两个包不要同时运行；升级前备份 `%LOCALAPPDATA%\com.paperscape.cleanroom` 和 `%APPDATA%\com.paperscape.cleanroom`。
