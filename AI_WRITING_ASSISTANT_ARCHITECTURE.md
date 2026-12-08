@@ -321,3 +321,12 @@ src-tauri/src/
 - 已新增 `src/ai` 骨架、测试与 `src-tauri/src/ai.rs` 协议骨架。
 - 未连接 UI，未新增网络依赖，未写入任何 API Key。
 - 下一步等待 Phase 1 指令。
+
+## Phase 1 实施记录（2026-12-08）
+
+- 已实现 Rust 连接存储、DPAPI Key 保护、连接 CRUD、默认连接和 Key 不回传。
+- 已实现 OpenAI-compatible Chat Completions 非流式连接测试与 SSE 流式请求。
+- 已实现 `ai_connection_test`、`ai_chat_start`、`ai_chat_cancel` 命令和 `ai:stream` 事件。
+- 已实现「设置 → AI 与模型」、多连接管理、连接测试、开发用流式调试面板。
+- 已用本地 OpenAI-compatible HTTP/SSE 服务验证保存、读取、重启保留、成功测试、流式回复、停止、401/404/429 错误映射。
+- 尚未接入编辑器选区/改写/续写/结果应用；这些属于后续阶段。
