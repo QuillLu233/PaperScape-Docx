@@ -1,6 +1,7 @@
 // PaperScape 纸境
 // Copyright © 2026 QuillLulu
 // Created by QuillLulu
+mod ai;
 mod focus_hook;
 mod font;
 mod legacy_media;
