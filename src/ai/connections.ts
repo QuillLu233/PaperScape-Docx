@@ -76,5 +76,6 @@ export function createDraft(connection?: AiConnection): AiConnectionDraft {
     baseUrl: connection?.baseUrl ?? 'https://api.openai.com/v1',
     model: connection?.model ?? '',
     apiKey: '',
+    makeDefault: connection?.isDefault ?? false,
   };
 }

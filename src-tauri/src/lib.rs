@@ -679,7 +679,15 @@ async fn media_seek(session_id: String, position_ms: i64) -> Result<bool, String
 pub fn run() {
     tauri::Builder::default()
         .manage(workspace::WorkspaceAccess::default())
+        .manage(ai::AiRuntime::default())
         .invoke_handler(tauri::generate_handler![
+            ai::ai_connections_list,
+            ai::ai_connection_save,
+            ai::ai_connection_delete,
+            ai::ai_connection_set_default,
+            ai::ai_connection_test,
+            ai::ai_chat_start,
+            ai::ai_chat_cancel,
             project_create,
             project_open,
             project_list_recent,

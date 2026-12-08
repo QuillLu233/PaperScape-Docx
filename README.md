@@ -50,6 +50,14 @@ PaperScape 是一个面向 Windows 的安静写作空间。V1.1 已完成文件�
 - 2.0 正式包已冻结在 `release/2.0/packages/`，2.1 开发包不会读取 2.0、1.1 的最近项目、主题或会话记录。
 - 构建与隔离检查见 [V2.1_DEVELOPMENT.md](V2.1_DEVELOPMENT.md)。
 
+### AI 与模型（阶段 1）
+
+- 设置 → AI 与模型支持多份 OpenAI-compatible 连接。
+- API Key 使用 Windows DPAPI 保护，不写入明文，不回传前端。
+- 支持连接测试、流式回复、停止生成和开发调试界面。
+- 本阶段不进行编辑器改写或结果应用。
+- 使用说明见 [AI_USAGE.md](AI_USAGE.md)。
+
 ## V1.1.2 绿色便携版
 
 - 发布文件：`release/PaperScape-v1.1.2-Portable.zip`

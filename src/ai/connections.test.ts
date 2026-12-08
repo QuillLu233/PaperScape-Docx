@@ -35,6 +35,7 @@ describe('AI connection helpers', () => {
       baseUrl: 'not a url',
       model: '',
       apiKey: '',
+      makeDefault: false,
     });
     expect(result.ok).toBe(false);
     expect(result.errors.name).toBeTruthy();
@@ -50,6 +51,8 @@ describe('AI connection helpers', () => {
       name: '本地',
       baseUrl: 'http://127.0.0.1:11434/v1',
       model: 'qwen',
+      isDefault: true,
+      hasKey: true,
       createdAt: 1,
       updatedAt: 2,
     });

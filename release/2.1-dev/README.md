@@ -17,6 +17,14 @@ PaperScape-v2.1.0-dev.0-Portable.zip
 - 2.0 正式包保存在 `release/2.0/packages/`，不要替换成此开发包。
 - 首次启动停在启动页，最近列表为空。
 
+## AI 与模型
+
+- 设置 → AI 与模型。
+- 支持多份 OpenAI-compatible 连接、连接测试、流式测试、停止生成。
+- API Key 使用 Windows DPAPI 保护；换电脑或 Windows 用户后需重新填写。
+- 本阶段不做编辑器改写。
+- 详见仓库根目录 `AI_USAGE.md`。
+
 ## 启动
 
 1. 解压到独立目录，例如 `Documents\PaperScape-2.1-Dev`。

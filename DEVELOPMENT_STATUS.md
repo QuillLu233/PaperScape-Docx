@@ -4,7 +4,7 @@
 - 版本：**2.1.0-dev.0（开发准备）**
 - 上一稳定版：**1.1.3**（`main` 分支、`v1.1.3` 标签）
 - 正式便携包：`release/2.0/packages/PaperScape-v2.0.2-Cleanroom-Portable.zip`
-- 结论：**2.1 开发准备完成；2.0 系列包体已冻结到 `release/2.0/`，唯一 2.1 开发包使用 `com.paperscape.dev21` 独立标识和独立数据目录。未生成 NSIS/MSI。**
+- 结论：**2.1 开发准备与 AI 阶段 1 完成；2.0 系列包体已冻结到 `release/2.0/`，2.1 开发包使用 `com.paperscape.dev21` 独立标识和独立数据目录。AI 连接、DPAPI 密钥、连接测试与流式调试已接入；未做编辑器改写。**
 - 前置文件：工作区没有 `AGENTS.md`、`V1.1_UPGRADE_PLAN.md` 或项目专属 Skill；本轮按用户任务消息和现有文档执行。没有重新初始化项目。
 - 本轮新增创作者署名、关于纸境页面和 Windows EXE 版本资源；未改变文件管理、编辑器、保存或导出逻辑。版本更新日志见 [CHANGELOG.md](CHANGELOG.md)。
 

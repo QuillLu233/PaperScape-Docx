@@ -14,6 +14,7 @@ import type {
 import { DEFAULT_SETTINGS, EDITOR_WIDTH_MAX, EDITOR_WIDTH_MIN, THEME_LABELS } from '../types';
 import { AppearanceSettings } from './AppearanceSettings';
 import { MusicConsoleSettings } from './MusicConsoleSettings';
+import { AiSettingsSection } from '../ai/AiSettingsSection';
 import type { MediaSessionSummary } from '../media/mediaApi';
 import type { MediaSettings } from '../media/useSystemMedia';
 import { Icon, type IconName } from './Icon';
@@ -211,6 +212,8 @@ export const SettingsPanel = memo(function SettingsPanel({
             </label>
           ) : null}
         </section>
+
+        <AiSettingsSection />
 
         <AppearanceSettings
           appearance={appearance}
@@ -445,8 +448,8 @@ export const SettingsPanel = memo(function SettingsPanel({
         </section>
 
         <div className="settings-version">
-          <span>2.0.0-dev.4</span>
-          <span>正式版</span>
+          <span>2.1.0-dev.0</span>
+          <span>开发版</span>
         </div>
       </div>
     </aside>

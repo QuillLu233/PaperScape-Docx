@@ -11,6 +11,8 @@ export interface AiConnection {
   name: string;
   baseUrl: string;
   model: string;
+  isDefault: boolean;
+  hasKey: boolean;
   createdAt: number;
   updatedAt: number;
 }
@@ -22,6 +24,27 @@ export interface AiConnectionDraft {
   baseUrl: string;
   model: string;
   apiKey: string;
+  makeDefault: boolean;
+}
+
+export interface AiConnectionTestResult {
+  ok: boolean;
+  status:
+    | 'success'
+    | 'auth'
+    | 'permission'
+    | 'model'
+    | 'quota'
+    | 'timeout'
+    | 'network'
+    | 'unavailable'
+    | 'invalid'
+    | 'invalid_response'
+    | 'config'
+    | 'internal';
+  message: string;
+  model?: string | null;
+  latencyMs: number;
 }
 
 export interface AiConnectionValidation {
@@ -37,6 +60,7 @@ export interface AiChatRequest {
   messages: AiMessage[];
   temperature?: number;
   maxTokens?: number;
+  timeoutSecs?: number;
 }
 
 export type AiStreamEvent =
