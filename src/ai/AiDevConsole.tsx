@@ -42,6 +42,7 @@ export function AiDevConsole({ connections }: AiDevConsoleProps) {
         setOutput((current) => current + event.delta);
         return;
       }
+      if (event.type === 'usage') return;
       if (event.type === 'error') {
         setError(event.message);
         setStatus('');

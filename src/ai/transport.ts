@@ -18,7 +18,7 @@ export interface AiTransport {
   cancel(requestId: string): Promise<void>;
 }
 
-const EVENT_TYPES = new Set(['delta', 'done', 'error']);
+const EVENT_TYPES = new Set(['delta', 'usage', 'done', 'error']);
 
 export function isAiStreamEvent(value: unknown): value is AiStreamEvent {
   if (!value || typeof value !== 'object') return false;
@@ -27,6 +27,7 @@ export function isAiStreamEvent(value: unknown): value is AiStreamEvent {
     return false;
   }
   if (event.type === 'delta') return typeof event.delta === 'string';
+  if (event.type === 'usage') return Boolean(event.usage) && typeof event.usage === 'object';
   if (event.type === 'error') return typeof event.message === 'string';
   return true;
 }

@@ -18,6 +18,7 @@ describe('AI prompt engine', () => {
       'rewrite',
       'polish',
       'continue',
+      'proofread',
       'analysis',
       'summarize',
       'expand',

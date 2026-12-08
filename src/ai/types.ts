@@ -65,14 +65,22 @@ export interface AiChatRequest {
   timeoutSecs?: number;
 }
 
+export interface AiUsage {
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+}
+
 export type AiStreamEvent =
   | { type: 'delta'; requestId: string; delta: string }
+  | { type: 'usage'; requestId: string; usage: AiUsage }
   | { type: 'done'; requestId: string; finishReason?: string }
   | { type: 'error'; requestId: string; message: string; code?: string };
 
 export type AiPromptAction =
   | 'rewrite'
   | 'polish'
+  | 'proofread'
   | 'analysis'
   | 'continue'
   | 'summarize'
@@ -80,10 +88,15 @@ export type AiPromptAction =
   | 'chat'
   | 'custom';
 
-export type AiAssistantTask = Extract<
-  AiPromptAction,
-  'polish' | 'analysis' | 'continue' | 'chat'
->;
+export type AiAssistantTask =
+  | 'polish'
+  | 'proofread'
+  | 'rewrite'
+  | 'expand'
+  | 'summarize'
+  | 'analysis'
+  | 'continue'
+  | 'chat';
 
 export type AiRewriteIntensity = 'light' | 'balanced' | 'strong';
 export type AiWritingStyle = 'preserve' | 'concise' | 'literary' | 'plain';

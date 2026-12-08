@@ -10,16 +10,26 @@ import {
 import { parseAnalysis } from './analysis';
 import { applyPlan, planApply } from './apply';
 import { evaluateApplyGuard } from './applyGuard';
+import { canApplyPlainText } from './editorSafety';
 import { toPlainSuggestion } from './applyText';
 import { createDocumentContext, readDocumentContext } from './documentContext';
+import { DiffView } from './DiffView';
 import { MarkdownView } from './MarkdownView';
-import { buildPrompt } from './promptEngine';
+import { BUILTIN_PROMPTS, buildPrompt, promptDefinition } from './promptEngine';
+import {
+  createPromptPreset,
+  loadPromptInstructions,
+  loadPromptPresets,
+  savePromptInstructions,
+  savePromptPresets,
+} from './promptPresets';
 import { loadAiPreferences, saveAiPreferences } from './preferences';
 import type {
   AiAssistantTask,
   AiConnection,
   AiMessage,
   AiStreamEvent,
+  AiUsage,
   AiWritingPreferences,
 } from './types';
 
@@ -48,10 +58,15 @@ interface RequestSnapshot {
   version: number;
   documentHash: string;
   editableRange: boolean;
+  plainSafe: boolean;
 }
 
 const TASKS: Array<{ id: PanelTask; label: string; hint: string }> = [
   { id: 'polish', label: '智能润色', hint: '改善表达，保留原意' },
+  { id: 'proofread', label: '纠错校对', hint: '修正错字与语病' },
+  { id: 'rewrite', label: '自定义改写', hint: '按附加要求改写' },
+  { id: 'expand', label: '文本扩写', hint: '补充动作与细节' },
+  { id: 'summarize', label: '文本精简', hint: '压缩冗余表达' },
   { id: 'analysis', label: '文本分析', hint: '结构、逻辑与节奏' },
   { id: 'continue', label: '智能续写', hint: '延续当前文本' },
   { id: 'chat', label: '自由对话', hint: '围绕文稿提问' },
@@ -59,6 +74,10 @@ const TASKS: Array<{ id: PanelTask; label: string; hint: string }> = [
 
 const TASK_LABELS: Record<PanelTask, string> = {
   polish: '智能润色',
+  proofread: '纠错校对',
+  rewrite: '自定义改写',
+  expand: '文本扩写',
+  summarize: '文本精简',
   analysis: '文本分析',
   continue: '智能续写',
   chat: '自由对话',
@@ -136,12 +155,16 @@ export function AiAssistantPanel({
     initialPreferences.defaultContext === 'paragraph' ? 'paragraph' : 'window',
   );
   const [preferences, setPreferences] = useState<AiWritingPreferences>(initialPreferences);
+  const [promptExtra, setPromptExtra] = useState(loadPromptInstructions);
+  const [promptPresets, setPromptPresets] = useState(loadPromptPresets);
+  const [presetName, setPresetName] = useState('');
   const [turns, setTurns] = useState<AiTurn[]>([]);
   const [message, setMessage] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [copiedId, setCopiedId] = useState('');
+  const [usage, setUsage] = useState<AiUsage | null>(null);
   const [width, setWidth] = useState(readPanelWidth);
   const [selectionVersion, setSelectionVersion] = useState(0);
   const [editorRevision, setEditorRevision] = useState(0);
@@ -251,6 +274,10 @@ export function AiAssistantPanel({
         );
         return;
       }
+      if (event.type === 'usage') {
+        setUsage(event.usage);
+        return;
+      }
       if (event.type === 'error') {
         setError(event.message);
         setStatus('');
@@ -289,6 +316,46 @@ export function AiAssistantPanel({
       return next;
     });
   }, []);
+
+  const updatePromptExtra = useCallback(
+    (value: string) => {
+      setPromptExtra((current) => {
+        const next = { ...current, [task]: value };
+        savePromptInstructions(next);
+        return next;
+      });
+    },
+    [task],
+  );
+
+  const applyPreset = (instruction: string) => {
+    updatePromptExtra(instruction);
+    setStatus('已应用提示词预设');
+  };
+
+  const savePreset = () => {
+    const instruction = (promptExtra[task] ?? '').trim();
+    if (!instruction) {
+      setError('请先填写附加指令，再保存为预设');
+      return;
+    }
+    const next = [createPromptPreset(presetName, task, instruction), ...promptPresets];
+    setPromptPresets(next);
+    savePromptPresets(next);
+    setPresetName('');
+    setStatus('提示词预设已保存');
+  };
+
+  const deletePreset = (id: string) => {
+    const next = promptPresets.filter((preset) => preset.id !== id);
+    setPromptPresets(next);
+    savePromptPresets(next);
+  };
+
+  const restorePromptDefault = () => {
+    updatePromptExtra('');
+    setStatus('已恢复默认任务模板');
+  };
 
   const context = useMemo(() => {
     const raw = editor ? readDocumentContext(editor, documentTitle, 4000) : null;
@@ -330,6 +397,9 @@ export function AiAssistantPanel({
     return pieces.join(' · ');
   }, [attachContext, context, contextRange, source]);
 
+  const contextLength =
+    context.selection.length + context.before.length + context.after.length;
+
   const resetConversation = () => {
     if (streaming) void cancelAiChat(requestRef.current);
     requestRef.current = '';
@@ -350,6 +420,7 @@ export function AiAssistantPanel({
       requestRef.current = requestId;
       setStreaming(true);
       setError('');
+      setUsage(null);
       setStatus('生成中…');
       setTurns((current) => [
         ...current,
@@ -399,12 +470,20 @@ export function AiAssistantPanel({
       setError('请先选中文字，或切换为手动输入');
       return;
     }
+    if (
+      contextLength > 6000 &&
+      !window.confirm(
+        `本次将发送约 ${contextLength} 字上下文，可能产生更高费用并增加等待时间。继续发送吗？`,
+      )
+    ) {
+      return;
+    }
     let messages: AiMessage[];
     try {
       const prompt = buildPrompt(task, {
         document: context,
         preferences,
-        instruction: promptMessage || undefined,
+        instruction: [promptExtra[task] ?? '', promptMessage].filter(Boolean).join('\n') || undefined,
       });
       const system = prompt[0];
       const currentUser = prompt[1];
@@ -436,6 +515,7 @@ export function AiAssistantPanel({
       documentHash: editor ? hashText(editor.state.doc.textContent) : '',
       editableRange:
         Boolean(editor) && (source === 'selection' ? from < to || task === 'continue' : false),
+      plainSafe: editor ? canApplyPlainText(editor, from, to) : false,
     };
     lastRequestRef.current = snapshot;
     await startRequest(
@@ -509,6 +589,10 @@ export function AiAssistantPanel({
     }
     if (guard === 'manual-source') {
       setError('这段结果来自手动输入，没有可替换的原文位置；请复制结果。');
+      return;
+    }
+    if (!snapshot.plainSafe) {
+      setError('选区跨段落、包含图片/表格或带有行内格式，已保护文稿结构；请复制结果。');
       return;
     }
     if (guard === 'source-changed') {
@@ -612,6 +696,11 @@ export function AiAssistantPanel({
               spellCheck={false}
             />
           </label>
+          <p className="ai-panel-status">
+            {selectedConnection
+              ? `${selectedConnection.isDefault ? '默认连接 · ' : ''}${selectedConnection.hasKey ? '密钥已保存' : '缺少密钥'}`
+              : '未配置连接'}
+          </p>
           <p className="ai-panel-meta">
             {selectedConnection
               ? `${selectedConnection.baseUrl} · 最多 ${selectedConnection.maxOutputTokens} tokens`
@@ -681,6 +770,81 @@ export function AiAssistantPanel({
           </label>
         </details>
 
+        <details className="ai-panel-section ai-prompt-manager">
+          <summary>提示词管理</summary>
+          <div className="ai-prompt-current">
+            <div>
+              <strong>{promptDefinition(task).label}</strong>
+              <span>模板 v{promptDefinition(task).version}</span>
+            </div>
+            <p>{promptDefinition(task).description}</p>
+          </div>
+          <p className="ai-template-default">
+            默认模板：{promptDefinition(task).instruction || '自由输入，无固定任务模板'}
+          </p>
+          <label className="ai-panel-field">
+            <span>附加指令（只用于当前任务）</span>
+            <textarea
+              rows={2}
+              value={promptExtra[task] ?? ''}
+              onChange={(event) => updatePromptExtra(event.target.value)}
+              placeholder="例如：保留第一人称，少用形容词"
+              disabled={streaming}
+            />
+          </label>
+          <div className="ai-prompt-actions">
+            <button type="button" className="text-button" onClick={restorePromptDefault}>
+              恢复默认模板
+            </button>
+            <span>{promptPresets.filter((preset) => preset.action === task).length} 个预设</span>
+          </div>
+          <div className="ai-preset-row">
+            <input
+              value={presetName}
+              onChange={(event) => setPresetName(event.target.value)}
+              placeholder="预设名称"
+              disabled={streaming}
+            />
+            <button type="button" className="secondary-button" onClick={savePreset}>
+              保存为预设
+            </button>
+          </div>
+          <div className="ai-preset-list">
+            {promptPresets
+              .filter((preset) => preset.action === task)
+              .map((preset) => (
+                <div className="ai-preset" key={preset.id}>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => applyPreset(preset.instruction)}
+                    title={preset.instruction}
+                  >
+                    {preset.name}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button is-danger"
+                    aria-label={`删除预设 ${preset.name}`}
+                    onClick={() => deletePreset(preset.id)}
+                  >
+                    删除
+                  </button>
+                </div>
+              ))}
+          </div>
+          <details className="ai-template-list">
+            <summary>查看全部功能模板</summary>
+            {BUILTIN_PROMPTS.map((prompt) => (
+              <div className="ai-template-row" key={prompt.action}>
+                <strong>{prompt.label}</strong>
+                <span>v{prompt.version}</span>
+                <p>{prompt.description}</p>
+              </div>
+            ))}
+          </details>
+        </details>
+
         <section className="ai-panel-section">
           <div className="ai-section-label">功能</div>
           <div className="ai-task-grid">
@@ -747,6 +911,11 @@ export function AiAssistantPanel({
             <span>本次发送</span>
             <strong>{scopeLabel}</strong>
           </div>
+          {contextLength > 6000 ? (
+            <div className="ai-long-context">
+              长上下文：约 {contextLength} 字，发送前会再次确认。
+            </div>
+          ) : null}
         </section>
 
         <section className="ai-conversation" aria-live="polite">
@@ -781,6 +950,11 @@ export function AiAssistantPanel({
                         {copiedId === turn.id ? '已复制' : '复制'}
                       </button>
                     ) : null}
+                    {!streaming && turn.error ? (
+                      <button type="button" className="text-button" onClick={() => void regenerate()}>
+                        重试
+                      </button>
+                    ) : null}
                     {!streaming && !turn.resolved && turn.content && turn.id === turns[turns.length - 1]?.id ? (
                       <>
                         <button type="button" className="text-button" onClick={() => void regenerate()}>
@@ -801,12 +975,6 @@ export function AiAssistantPanel({
                     ) : null}
                   </div>
                 </div>
-                {turn.task === 'polish' && snapshot?.sourceText ? (
-                  <div className="ai-original">
-                    <span>原文</span>
-                    <p>{snapshot.sourceText}</p>
-                  </div>
-                ) : null}
                 {otherDocument ? (
                   <div className="ai-result-warning">
                     这段结果来自另一份文稿。切回原文稿后可应用，或直接复制。
@@ -828,6 +996,16 @@ export function AiAssistantPanel({
                         </div>
                       ))}
                     </div>
+                  ) : turn.snapshot?.sourceText &&
+                    (turn.task === 'polish' ||
+                      turn.task === 'proofread' ||
+                      turn.task === 'rewrite' ||
+                      turn.task === 'expand' ||
+                      turn.task === 'summarize') ? (
+                    <div className="ai-diff-card">
+                      <span>修改对比</span>
+                      <DiffView original={turn.snapshot.sourceText} suggestion={turn.content} />
+                    </div>
                   ) : (
                     <MarkdownView text={turn.content} />
                   )
@@ -836,7 +1014,7 @@ export function AiAssistantPanel({
                 )}
                 {!streaming && turn.content && !turn.resolved && snapshot ? (
                   <div className="ai-result-actions">
-                    {turn.task === 'polish' && snapshot.editableRange ? (
+                    {turn.task === 'polish' && snapshot.editableRange && snapshot.plainSafe ? (
                       <>
                         <button
                           type="button"
@@ -889,8 +1067,8 @@ export function AiAssistantPanel({
                         </button>
                       </>
                     ) : null}
-                    {turn.task === 'polish' && !snapshot.editableRange ? (
-                      <span className="ai-result-note">手动输入的结果只能复制。</span>
+                    {turn.task === 'polish' && (!snapshot.editableRange || !snapshot.plainSafe) ? (
+                      <span className="ai-result-note">手动输入、跨段或带格式的选区只支持复制。</span>
                     ) : null}
                   </div>
                 ) : null}
@@ -930,7 +1108,10 @@ export function AiAssistantPanel({
           }}
         />
         <div className="ai-composer-actions">
-          <span className="ai-composer-hint">{status || `${TASK_LABELS[task]} · Ctrl+Enter`}</span>
+          <span className="ai-composer-hint">
+            {status || `${TASK_LABELS[task]} · Ctrl+Enter`}
+            {usage?.totalTokens ? ` · ${usage.totalTokens} tokens` : ''}
+          </span>
           {turns.length > 0 && !streaming ? (
             <button type="button" className="text-button" onClick={resetConversation}>
               清空

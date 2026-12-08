@@ -12,6 +12,7 @@ export interface PromptDefinition {
   description: string;
   system: string;
   instruction: string;
+  version: number;
 }
 
 export interface PromptContext {
@@ -35,10 +36,11 @@ const BASE_SYSTEM =
 const PROMPTS: Record<AiPromptAction, PromptDefinition> = {
   rewrite: {
     action: 'rewrite',
-    label: '重写选中内容',
-    description: '保持原意，换一种更清楚的表达。',
+    label: '自定义改写',
+    description: '按用户要求改写，保留事实与叙述视角。',
     system: `${BASE_SYSTEM} 重写时保留事实与人物关系，避免扩写。`,
-    instruction: '重写下面这段文字，使表达更清楚、自然，长度接近原文。',
+    instruction: '按照补充要求重写下面这段文字，保留事实、人物关系和叙述视角。',
+    version: 1,
   },
   polish: {
     action: 'polish',
@@ -46,6 +48,7 @@ const PROMPTS: Record<AiPromptAction, PromptDefinition> = {
     description: '修正语病、标点和节奏，不改动情节。',
     system: `${BASE_SYSTEM} 润色只处理语言问题，不增加新情节或新信息。`,
     instruction: '润色下面这段文字，修正语病、重复和不自然的节奏，保留原意。',
+    version: 1,
   },
   continue: {
     action: 'continue',
@@ -53,6 +56,15 @@ const PROMPTS: Record<AiPromptAction, PromptDefinition> = {
     description: '从光标处接着写，延续当前语气。',
     system: `${BASE_SYSTEM} 续写要延续上下文，不总结，不跳出当前场景。`,
     instruction: '从光标处继续写下去，约 150 到 300 字，延续当前场景和语气。',
+    version: 1,
+  },
+  proofread: {
+    action: 'proofread',
+    label: '纠错校对',
+    description: '修正错别字、语病、标点和明显的搭配问题。',
+    system: `${BASE_SYSTEM} 校对只修正确定的错误，不润色风格，不新增信息。`,
+    instruction: '校对下面这段文字，修正错别字、语病、标点和搭配问题；输出修正后的完整文字，不要解释。',
+    version: 1,
   },
   analysis: {
     action: 'analysis',
@@ -62,20 +74,23 @@ const PROMPTS: Record<AiPromptAction, PromptDefinition> = {
     instruction: `分析下面这段文字的结构、逻辑、语言和节奏。请严格按以下格式输出，每个问题都要有建议：
 问题：具体问题
 建议：对应修改建议`,
+    version: 1,
   },
   summarize: {
     action: 'summarize',
-    label: '总结',
-    description: '压缩选中内容，保留关键信息。',
-    system: `${BASE_SYSTEM} 总结要短，不加入评价。`,
-    instruction: '用简洁的中文总结选中内容，保留人物、动作和结果。',
+    label: '文本精简',
+    description: '压缩冗余表达，保留人物、动作和关键信息。',
+    system: `${BASE_SYSTEM} 精简要短，不加入评价。`,
+    instruction: '精简下面这段文字，保留人物、动作、因果和关键信息，长度约为原文的一半。',
+    version: 1,
   },
   expand: {
     action: 'expand',
-    label: '扩写',
+    label: '文本扩写',
     description: '补充动作、感官和环境细节。',
     system: `${BASE_SYSTEM} 扩写只补细节，不改变事件顺序和人物动机。`,
     instruction: '扩写下面这段文字，补充动作、感官和环境细节，长度约为原文的两倍。',
+    version: 1,
   },
   chat: {
     action: 'chat',
@@ -83,6 +98,7 @@ const PROMPTS: Record<AiPromptAction, PromptDefinition> = {
     description: '围绕当前文稿提问，不直接改写正文。',
     system: `${BASE_SYSTEM} 这是对话模式：回答用户的写作问题，不直接把正文改写成新版本。`,
     instruction: '',
+    version: 1,
   },
   custom: {
     action: 'custom',
@@ -90,6 +106,7 @@ const PROMPTS: Record<AiPromptAction, PromptDefinition> = {
     description: '用一句话描述你希望怎么改。',
     system: BASE_SYSTEM,
     instruction: '',
+    version: 1,
   },
 };
 

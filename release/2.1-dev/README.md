@@ -23,6 +23,7 @@ PaperScape-v2.1.0-dev.0-Portable.zip
 - 支持多份 OpenAI-compatible 连接、连接测试、流式测试、停止生成。
 - 编辑器工具栏「AI 助手」面板：润色、分析、续写、自由对话、写作偏好、上下文范围、Markdown 结果、复制、重新生成。
 - 选中文字出现 AI 快捷入口；润色/续写结果确认后写回正文，支持 Ctrl+Z/Ctrl+Y。
+- 八项写作功能、文本级 Diff、提示词模板/预设、usage、长文本确认与格式保护。
 - API Key 使用 Windows DPAPI 保护；换电脑或 Windows 用户后需重新填写。
 - 本阶段不做编辑器改写。
 - 详见仓库根目录 `AI_USAGE.md`。

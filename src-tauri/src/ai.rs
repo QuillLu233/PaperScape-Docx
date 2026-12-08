@@ -90,6 +90,32 @@ pub struct AiChatRequest {
     pub timeout_secs: Option<u64>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct AiUsage {
+    #[serde(
+        default,
+        rename = "promptTokens",
+        alias = "prompt_tokens",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub prompt_tokens: Option<u32>,
+    #[serde(
+        default,
+        rename = "completionTokens",
+        alias = "completion_tokens",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub completion_tokens: Option<u32>,
+    #[serde(
+        default,
+        rename = "totalTokens",
+        alias = "total_tokens",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub total_tokens: Option<u32>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum AiStreamEvent {
@@ -97,6 +123,11 @@ pub enum AiStreamEvent {
         #[serde(rename = "requestId")]
         request_id: String,
         delta: String,
+    },
+    Usage {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        usage: AiUsage,
     },
     Done {
         #[serde(rename = "requestId")]
@@ -132,6 +163,8 @@ pub struct AiRuntime {
 pub struct ChatCompletionChunk {
     #[serde(default)]
     pub choices: Vec<ChatCompletionChoice>,
+    #[serde(default)]
+    pub usage: Option<AiUsage>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -166,6 +199,22 @@ pub fn parse_openai_delta(data: &str) -> Result<Option<String>, String> {
         .choices
         .into_iter()
         .find_map(|choice| choice.delta.content))
+}
+
+pub fn parse_openai_usage(data: &str) -> Result<Option<AiUsage>, String> {
+    let payload = data.trim();
+    if payload.is_empty() || payload == "[DONE]" {
+        return Ok(None);
+    }
+    let value: Value =
+        serde_json::from_str(payload).map_err(|error| format!("无法解析用量数据：{error}"))?;
+    let usage = value.get("usage").cloned();
+    if usage.is_none() || usage.as_ref().is_some_and(Value::is_null) {
+        return Ok(None);
+    }
+    serde_json::from_value(usage.expect("checked usage"))
+        .map(Some)
+        .map_err(|error| format!("无法解析用量字段：{error}"))
 }
 
 #[derive(Debug, Default)]
@@ -730,6 +779,15 @@ async fn stream_chat(
                         delta: content,
                     },
                 );
+                if let Ok(Some(usage)) = parse_openai_usage(&body) {
+                    emit_stream(
+                        &app,
+                        AiStreamEvent::Usage {
+                            request_id: request.request_id.clone(),
+                            usage,
+                        },
+                    );
+                }
                 emit_stream(
                     &app,
                     AiStreamEvent::Done {
@@ -818,6 +876,15 @@ async fn stream_chat(
                     .ok()
                     .and_then(|mut map| map.remove(&request.request_id));
                 return Ok(());
+            }
+            if let Ok(Some(usage)) = parse_openai_usage(&data) {
+                emit_stream(
+                    &app,
+                    AiStreamEvent::Usage {
+                        request_id: request.request_id.clone(),
+                        usage,
+                    },
+                );
             }
             match parse_openai_delta(&data) {
                 Ok(Some(delta)) if !delta.is_empty() => emit_stream(
@@ -1186,6 +1253,19 @@ mod tests {
         assert_eq!(parse_openai_delta(chunk).unwrap().as_deref(), Some("你好"));
         assert_eq!(parse_openai_delta("[DONE]").unwrap(), None);
         assert!(parse_openai_delta("{broken").is_err());
+    }
+
+    #[test]
+    fn parses_usage_when_provider_returns_it() {
+        let usage = parse_openai_usage(
+            r#"{"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":8,"total_tokens":20}}"#,
+        )
+        .unwrap()
+        .expect("usage");
+        assert_eq!(usage.prompt_tokens, Some(12));
+        assert_eq!(usage.completion_tokens, Some(8));
+        assert_eq!(usage.total_tokens, Some(20));
+        assert!(parse_openai_usage(r#"{"choices":[]}"#).unwrap().is_none());
     }
 
     #[test]
