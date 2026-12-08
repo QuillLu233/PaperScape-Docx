@@ -16,6 +16,8 @@ PaperScape AI Writing Assistant 阶段 1–4，基于 2.1.0-dev.0 开发分支�
 - 连接测试：密钥、权限、模型、额度、超时、网络错误
 - 流式 Chat Completions、停止、重试、重新生成
 - 服务商返回 usage 时显示总 token 数
+- DeepSeek/OpenAI/OpenRouter/本地 Base URL 与模型建议
+- 窗口最大化改为单次 resize，避免多轮布局掉帧
 - 编辑器工具栏 AI 助手面板，默认 360px，可调整宽度
 - 选区浮动入口：润色、分析、续写、更多
 - 八项写作功能：润色、纠错校对、自定义改写、文本扩写、文本精简、文本分析、智能续写、自由对话
@@ -48,7 +50,7 @@ PaperScape AI Writing Assistant 阶段 1–4，基于 2.1.0-dev.0 开发分支�
 ## 验证
 
 ```text
-前端：34 个测试文件，129 个测试通过
+前端：35 个测试文件，130 个测试通过
 Rust：26 个测试通过
 TypeScript：通过
 Tauri Release：通过

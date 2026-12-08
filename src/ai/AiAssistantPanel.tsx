@@ -15,6 +15,7 @@ import { toPlainSuggestion } from './applyText';
 import { createDocumentContext, readDocumentContext } from './documentContext';
 import { DiffView } from './DiffView';
 import { MarkdownView } from './MarkdownView';
+import { AI_MODEL_DATALIST_ID, ModelSuggestionsDatalist } from './ModelSuggestions';
 import { BUILTIN_PROMPTS, buildPrompt, promptDefinition } from './promptEngine';
 import {
   createPromptPreset,
@@ -691,11 +692,13 @@ export function AiAssistantPanel({
             <input
               value={model}
               onChange={(event) => setModel(event.target.value)}
-              placeholder="模型 ID"
+              placeholder="deepseek-chat / gpt-4o-mini"
+              list={AI_MODEL_DATALIST_ID}
               disabled={streaming || !selectedConnection}
               spellCheck={false}
             />
           </label>
+          <ModelSuggestionsDatalist />
           <p className="ai-panel-status">
             {selectedConnection
               ? `${selectedConnection.isDefault ? '默认连接 · ' : ''}${selectedConnection.hasKey ? '密钥已保存' : '缺少密钥'}`

@@ -30,6 +30,16 @@ http://127.0.0.1:11434/v1
 
 可以填写服务商给出的完整兼容地址，也可以只填写根地址；缺少 `/v1` 时会自动补上。已经带 `/chat/completions` 的地址会被归一化。
 
+DeepSeek 示例：
+
+```text
+Base URL：https://api.deepseek.com
+Model ID：deepseek-chat
+或：deepseek-reasoner
+```
+
+模型 ID 必须与平台提供的完整 ID 一致；带版本号的 ID 可以直接填写。设置里提供常用模型建议，也可以点击 DeepSeek / OpenAI / OpenRouter / 本地快捷按钮。
+
 保存后会保留多份连接；可编辑、删除、切换默认连接。编辑连接时 API Key 留空表示保留原密钥。
 
 ## 密钥与便携版

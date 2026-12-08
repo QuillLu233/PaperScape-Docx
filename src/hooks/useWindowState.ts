@@ -18,23 +18,14 @@ interface SavedBounds {
   size: PhysicalSize;
 }
 
-const wait = (milliseconds: number) =>
-  new Promise<void>((resolve) => window.setTimeout(resolve, milliseconds));
-
 async function forceWebViewResize(
   windowApi: ReturnType<typeof getCurrentWindow>,
   size: PhysicalSize,
 ): Promise<void> {
+  // A single WM_SIZE keeps the maximize transition smooth. The previous
+  // one-pixel nudge caused three layout/compositor passes and visible frame
+  // drops when maximizing from the window controls.
   await windowApi.setSize(size);
-  // WebView2 can keep its old surface after a single programmatic resize,
-  // especially while the window is inactive. A one-pixel nudge guarantees a
-  // second WM_SIZE without a visible layout jump.
-  await wait(50);
-  if (size.width > 2) {
-    await windowApi.setSize(new PhysicalSize(size.width - 1, size.height));
-    await wait(24);
-    await windowApi.setSize(size);
-  }
   await windowApi.setFocus().catch(() => undefined);
 }
 
@@ -49,6 +40,7 @@ export function useWindowState() {
     if (!isTauriEnvironment()) return;
     const windowApi = getCurrentWindow();
     let cancelled = false;
+    let resizeTimer: number | undefined;
     let unlisten: (() => void) | undefined;
 
     windowApi
@@ -71,22 +63,29 @@ export function useWindowState() {
 
     windowApi
       .onResized(() => {
-        if (!cancelled && !customMaximizedRef.current) {
-          windowApi
-            .isMaximized()
+        // Windows sends several resize events during a maximize transition.
+        // Check state once after the transition instead of issuing IPC calls
+        // for every intermediate frame.
+        if (resizeTimer) window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          if (!customMaximizedRef.current) {
+            windowApi
+              .isMaximized()
+              .then((value) => {
+                if (!cancelled) setIsMaximized(value);
+              })
+              .catch(() => undefined);
+          }
+          void isWindowFullscreen()
             .then((value) => {
-              if (!cancelled) setIsMaximized(value);
+              if (!cancelled) setIsFullscreen(value);
+              if (!cancelled && !value) {
+                void windowApi.setAlwaysOnTop(false).catch(() => undefined);
+              }
             })
             .catch(() => undefined);
-        }
-        void isWindowFullscreen()
-          .then((value) => {
-            if (!cancelled) setIsFullscreen(value);
-            if (!cancelled && !value) {
-              void windowApi.setAlwaysOnTop(false).catch(() => undefined);
-            }
-          })
-          .catch(() => undefined);
+        }, 90);
       })
       .then((stop) => {
         if (cancelled) stop();
@@ -96,6 +95,7 @@ export function useWindowState() {
 
     return () => {
       cancelled = true;
+      if (resizeTimer) window.clearTimeout(resizeTimer);
       unlisten?.();
     };
   }, []);
@@ -153,7 +153,7 @@ export function useWindowState() {
     customMaximizedRef.current = true;
     await windowApi.setPosition(monitor.workArea.position);
     await forceWebViewResize(windowApi, targetSize);
-    await wait(70);
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 70));
     const actualOuter = await windowApi.outerSize();
     const overflowWidth = Math.max(0, actualOuter.width - monitor.workArea.size.width);
     const overflowHeight = Math.max(0, actualOuter.height - monitor.workArea.size.height);

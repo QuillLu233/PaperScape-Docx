@@ -11,6 +11,8 @@ import type { AiConnection, AiConnectionDraft, AiConnectionTestResult } from './
 import { isTauriRuntime } from '../project/api';
 import { Icon } from '../components/Icon';
 import { AiDevConsole } from './AiDevConsole';
+import { AI_MODEL_DATALIST_ID, ModelSuggestionsDatalist } from './ModelSuggestions';
+import { suggestModelForBaseUrl } from './modelPresets';
 
 const STATUS_LABELS: Record<AiConnectionTestResult['status'], string> = {
   success: '连接成功',
@@ -275,6 +277,29 @@ export function AiSettingsSection() {
               spellCheck={false}
             />
           </label>
+          <div className="ai-provider-row">
+            {[
+              ['DeepSeek', 'https://api.deepseek.com'],
+              ['OpenAI', 'https://api.openai.com/v1'],
+              ['OpenRouter', 'https://openrouter.ai/api/v1'],
+              ['本地', 'http://127.0.0.1:11434/v1'],
+            ].map(([label, url]) => (
+              <button
+                key={label}
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  setEditing({
+                    ...editing,
+                    baseUrl: url,
+                    model: editing.model || suggestModelForBaseUrl(url),
+                  })
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <label className="ai-field">
             <span>API Key</span>
             <input
@@ -291,7 +316,8 @@ export function AiSettingsSection() {
             <input
               value={editing.model}
               onChange={(event) => setEditing({ ...editing, model: event.target.value })}
-              placeholder="gpt-4o-mini / deepseek-chat / qwen"
+              placeholder="deepseek-chat / gpt-4o-mini / qwen-plus"
+              list={AI_MODEL_DATALIST_ID}
               spellCheck={false}
             />
           </label>
@@ -311,6 +337,8 @@ export function AiSettingsSection() {
               }
             />
           </label>
+          <ModelSuggestionsDatalist />
+          <p className="settings-note">模型 ID 需要与平台一致；带版本号的完整 ID 也可以直接填写。</p>
           <label className="settings-check-row">
             <input
               type="checkbox"

@@ -4856,3 +4856,6 @@ body.is-text-dragging .tiptap {
 .ai-diff-legend em { margin-left: auto; font-style: normal; color: #9a6b38; }
 .ai-long-context { margin-top: 5px; color: #9a6b38; font-size: 8.5px; line-height: 1.5; }
 .ai-panel-status { margin: 0; color: var(--accent-strong); font-size: 8.5px; }
+.ai-provider-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: -2px; }
+.ai-provider-row .text-button { padding: 2px 5px; border: 1px solid var(--line); border-radius: 3px; font-size: 8.5px; }
+.ai-provider-row .text-button:hover { border-color: var(--accent-line); }
