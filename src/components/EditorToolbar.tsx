@@ -355,8 +355,7 @@ export function EditorToolbar({ editor, onFind, onToggleAi, aiOpen }: EditorTool
             onMouseDown={(event) => event.preventDefault()}
             onClick={onToggleAi}
           >
-            <span className="ai-entry-mark">AI</span>
-            <span>助手</span>
+            <Icon name="sparkles" size={15} />
           </button>
         ) : null}
         <ToolbarButton

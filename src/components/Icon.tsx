@@ -34,6 +34,7 @@ export type IconName =
   | 'indent'
   | 'outdent'
   | 'focus'
+  | 'sparkles'
   | 'edit'
   | 'trash'
   | 'history'
@@ -168,6 +169,13 @@ const ICONS: Record<IconName, ReactNode> = {
     <>
       <path d="M2.5 2.8h11M2.5 12.8h11M6.8 5.5h6.7M6.8 8h6.7M6.8 10.5h6.7" />
       <path d="m4.4 6.1-2 2 2 2z" fill="currentColor" stroke="none" />
+    </>
+  ),
+  sparkles: (
+    <>
+      <path d="M7.2 2.2c.55 2.45 1.65 3.55 4.1 4.1-2.45.55-3.55 1.65-4.1 4.1-.55-2.45-1.65-3.55-4.1-4.1 2.45-.55 3.55-1.65 4.1-4.1Z" />
+      <path d="M12.4 9.7c.25 1.1.8 1.65 1.9 1.9-1.1.25-1.65.8-1.9 1.9-.25-1.1-.8-1.65-1.9-1.9 1.1-.25 1.65-.8 1.9-1.9Z" />
+      <circle cx="12.5" cy="3.4" r="1.1" />
     </>
   ),
   focus: (

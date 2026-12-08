@@ -4630,9 +4630,11 @@ body.is-text-dragging .tiptap {
 .toolbar-ai-entry {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 0;
   height: 25px;
-  padding: 0 8px;
+  width: 28px;
+  padding: 0;
   border: 1px solid var(--accent-line);
   border-radius: 4px;
   background: var(--accent-soft);
@@ -4642,7 +4644,6 @@ body.is-text-dragging .tiptap {
 }
 .toolbar-ai-entry:hover { background: var(--panel-alt); }
 .toolbar-ai-entry.is-active { background: var(--accent-line); color: var(--accent-strong); }
-.toolbar-ai-entry .ai-entry-mark { font-size: 8px; letter-spacing: .08em; }
 
 .ai-assistant-panel {
   position: relative;
