@@ -18,6 +18,7 @@ import { EditorToolbar } from './components/EditorToolbar';
 import { SplitPaneHeader } from './components/SplitPaneHeader';
 import { MusicMini, MusicPanel } from './components/MusicConsole';
 import { useSystemMedia } from './media/useSystemMedia';
+import { AiAssistantPanel } from './ai/AiAssistantPanel';
 import { FocusOverlay } from './components/FocusOverlay';
 import { HistoryDialog } from './components/HistoryDialog';
 import { Icon } from './components/Icon';
@@ -167,7 +168,7 @@ export default function App() {
   const media = useSystemMedia(musicPanelOpen);
   const { uiZoom, setUiZoom } = useUiZoom();
   const { docZoom, setDocZoom, resetDocZoom } = useDocumentZoom();
-  const { leftOpen, rightOpen, toggleLeft, toggleRight, setLeftOpen } = usePanels();
+  const { leftOpen, rightOpen, toggleLeft, toggleRight, setLeftOpen, setRightOpen } = usePanels();
   const { isMaximized, isFullscreen, isDesktop, minimize, toggleMaximize, toggleFullscreen, close } =
     useWindowState();
   const [dialog, setDialog] = useState<DialogName>(null);
@@ -176,11 +177,13 @@ export default function App() {
     loadProjectAppearance('__document__'),
   );
   const [focusMode, setFocusMode] = useState(false);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
   const focusAutoFullscreenRef = useRef(false);
   const previousFocusModeRef = useRef(false);
 
   useEffect(() => {
     if (!focusMode) setMusicPanelOpen(false);
+    if (focusMode) setAiPanelOpen(false);
   }, [focusMode]);
   const [documentBarCollapsed, setDocumentBarCollapsed] = useState(
     () => window.localStorage.getItem('paperscape.documentBarCollapsed') === 'true',
@@ -1149,7 +1152,7 @@ export default function App() {
 
   const settingsPanel = (
     <SettingsPanel
-      open={rightOpen && !focusMode}
+      open={rightOpen && !focusMode && !aiPanelOpen}
       documentMode={isDocumentMode}
       theme={themeMode}
       settings={settings}
@@ -1203,12 +1206,28 @@ export default function App() {
     />
   );
 
+  const toggleAiPanel = useCallback(() => {
+    if (!isProjectOpen && !isDocumentMode) return;
+    setAiPanelOpen((current) => !current);
+  }, [isDocumentMode, isProjectOpen]);
+
+  const closeAiPanel = useCallback(() => setAiPanelOpen(false), []);
+
+  const toggleSettingsPanel = useCallback(() => {
+    if (aiPanelOpen) {
+      setAiPanelOpen(false);
+      setRightOpen(true);
+      return;
+    }
+    toggleRight();
+  }, [aiPanelOpen, setRightOpen, toggleRight]);
+
   const titleBar = (
     <TitleBar
       projectName={activeDocument?.name ?? project?.name ?? (documentRoot ? baseName(documentRoot) : '')}
       projectPath={activeDocument?.path ?? projectPath ?? documentRoot ?? ''}
       leftOpen={leftOpen}
-      rightOpen={rightOpen}
+      rightOpen={rightOpen && !aiPanelOpen}
       isMaximized={isMaximized}
       focusMode={focusMode}
       leftPanelLabel={isDocumentMode ? 'files' : 'chapters'}
@@ -1267,7 +1286,7 @@ export default function App() {
           onSelectAll={() => activeEditorHandle.current?.selectAll()}
           onFind={() => activeEditorHandle.current?.openFind()}
           onToggleLeft={toggleLeft}
-          onToggleRight={toggleRight}
+          onToggleRight={toggleSettingsPanel}
           onToggleFocus={toggleFocusMode}
           isFullscreen={isFullscreen}
           onToggleFullscreen={() => void toggleFullscreen()}
@@ -1351,6 +1370,8 @@ export default function App() {
                     <EditorToolbar
                       editor={activeTiptapEditor}
                       onFind={() => activeEditorHandle.current?.openFind()}
+                      onToggleAi={toggleAiPanel}
+                      aiOpen={aiPanelOpen}
                     />
                   </div>
                 ) : null}
@@ -1379,6 +1400,8 @@ export default function App() {
                       onDocZoomChange={setDocZoom}
                       onEditorReady={setLeftTiptapEditor}
                       onActivate={() => setActivePane('left')}
+                      onToggleAi={toggleAiPanel}
+                      aiOpen={aiPanelOpen}
                       proofreadingEnabled={proofreading.enabled}
                       proofreadingDictionary={proofreading.dictionary}
                       proofreadingIgnored={proofreading.ignored}
@@ -1512,7 +1535,15 @@ export default function App() {
                 </div>
               </main>
             )}
-            {settingsPanel}
+            {aiPanelOpen ? (
+              <AiAssistantPanel
+                editor={activeTiptapEditor}
+                documentTitle={activeDocument?.name ?? '未命名文稿'}
+                onClose={closeAiPanel}
+              />
+            ) : (
+              settingsPanel
+            )}
           </div>
         ) : isProjectOpen && activeChapter ? (
           <div className="workspace">
@@ -1540,6 +1571,9 @@ export default function App() {
               focusMode={focusMode}
               docZoom={docZoom}
               onDocZoomChange={setDocZoom}
+              onEditorReady={setLeftTiptapEditor}
+              onToggleAi={toggleAiPanel}
+              aiOpen={aiPanelOpen}
               proofreadingEnabled={proofreading.enabled}
               proofreadingDictionary={proofreading.dictionary}
               proofreadingIgnored={proofreading.ignored}
@@ -1548,7 +1582,15 @@ export default function App() {
               onUpdate={updateActiveChapter}
             />
 
-            {settingsPanel}
+            {aiPanelOpen ? (
+              <AiAssistantPanel
+                editor={leftTiptapEditor}
+                documentTitle={activeChapter?.title ?? '未命名章节'}
+                onClose={closeAiPanel}
+              />
+            ) : (
+              settingsPanel
+            )}
           </div>
         ) : (
           <ProjectLauncher

@@ -1,0 +1,764 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Editor } from '@tiptap/core';
+import { Icon } from '../components/Icon';
+import {
+  cancelAiChat,
+  listAiConnections,
+  listenAiStream,
+  startAiChat,
+} from './api';
+import { parseAnalysis } from './analysis';
+import { createDocumentContext, readDocumentContext } from './documentContext';
+import { MarkdownView } from './MarkdownView';
+import { buildPrompt } from './promptEngine';
+import { loadAiPreferences, saveAiPreferences } from './preferences';
+import type {
+  AiConnection,
+  AiMessage,
+  AiPromptAction,
+  AiStreamEvent,
+  AiWritingPreferences,
+} from './types';
+
+type PanelTask = Extract<AiPromptAction, 'polish' | 'analysis' | 'continue' | 'chat'>;
+type ContextSource = 'selection' | 'manual';
+
+interface AiTurn {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  task?: PanelTask;
+  error?: boolean;
+}
+
+interface RequestSnapshot {
+  messages: AiMessage[];
+  connectionId: string;
+  model: string;
+}
+
+const TASKS: Array<{ id: PanelTask; label: string; hint: string }> = [
+  { id: 'polish', label: '智能润色', hint: '改善表达，保留原意' },
+  { id: 'analysis', label: '文本分析', hint: '结构、逻辑与节奏' },
+  { id: 'continue', label: '智能续写', hint: '延续当前文本' },
+  { id: 'chat', label: '自由对话', hint: '围绕文稿提问' },
+];
+
+const TASK_LABELS: Record<PanelTask, string> = {
+  polish: '智能润色',
+  analysis: '文本分析',
+  continue: '智能续写',
+  chat: '自由对话',
+};
+
+const PANEL_WIDTH_KEY = 'paperscape.ai.panelWidth.v2';
+const CONNECTION_KEY = 'paperscape.ai.panelConnection';
+
+function createId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `ai-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function readPanelWidth(): number {
+  if (typeof window === 'undefined') return 360;
+  const raw = window.localStorage.getItem(PANEL_WIDTH_KEY);
+  if (!raw) return 360;
+  const value = Number(raw);
+  return Number.isFinite(value) ? Math.min(560, Math.max(320, value)) : 360;
+}
+
+async function copyText(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand('copy');
+  area.remove();
+}
+
+interface AiAssistantPanelProps {
+  editor: Editor | null;
+  documentTitle: string;
+  onClose: () => void;
+}
+
+export function AiAssistantPanel({
+  editor,
+  documentTitle,
+  onClose,
+}: AiAssistantPanelProps) {
+  const [connections, setConnections] = useState<AiConnection[]>([]);
+  const [connectionId, setConnectionId] = useState('');
+  const [model, setModel] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [task, setTask] = useState<PanelTask>('polish');
+  const [source, setSource] = useState<ContextSource>('selection');
+  const [manualText, setManualText] = useState('');
+  const initialPreferences = loadAiPreferences();
+  const [attachContext, setAttachContext] = useState(
+    initialPreferences.defaultContext !== 'selection',
+  );
+  const [contextRange, setContextRange] = useState<'paragraph' | 'window'>(
+    initialPreferences.defaultContext === 'paragraph' ? 'paragraph' : 'window',
+  );
+  const [preferences, setPreferences] = useState<AiWritingPreferences>(initialPreferences);
+  const [turns, setTurns] = useState<AiTurn[]>([]);
+  const [message, setMessage] = useState('');
+  const [streaming, setStreaming] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [copiedId, setCopiedId] = useState('');
+  const [width, setWidth] = useState(readPanelWidth);
+  const [selectionVersion, setSelectionVersion] = useState(0);
+  const requestRef = useRef('');
+  const lastRequestRef = useRef<RequestSnapshot | null>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const selectedConnection = useMemo(
+    () => connections.find((connection) => connection.id === connectionId) ?? connections[0],
+    [connectionId, connections],
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) {
+      setLoading(false);
+      return;
+    }
+    void listAiConnections()
+      .then((items) => {
+        if (!active) return;
+        setConnections(items);
+        const stored = window.localStorage.getItem(CONNECTION_KEY);
+        const preferred =
+          items.find((item) => item.id === stored) ??
+          items.find((item) => item.isDefault) ??
+          items[0];
+        setConnectionId(preferred?.id ?? '');
+        setModel(preferred?.model ?? '');
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : '读取 AI 连接失败');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedConnection) return;
+    setConnectionId(selectedConnection.id);
+    setModel(selectedConnection.model);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(CONNECTION_KEY, selectedConnection.id);
+    }
+  }, [selectedConnection]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(PANEL_WIDTH_KEY, String(width));
+  }, [width]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const update = () => setSelectionVersion((current) => current + 1);
+    editor.on('selectionUpdate', update);
+    return () => {
+      editor.off('selectionUpdate', update);
+    };
+  }, [editor]);
+
+  useEffect(() => {
+    if (!streaming) return;
+    let timer: number | undefined;
+    const frame = () => {
+      const element = scrollRef.current;
+      if (element) element.scrollTop = element.scrollHeight;
+      timer = window.setTimeout(frame, 80);
+    };
+    frame();
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [streaming, turns]);
+
+  useEffect(() => {
+    if (!('__TAURI_INTERNALS__' in window)) return;
+    let active = true;
+    let unlisten: (() => void) | null = null;
+    void listenAiStream((event: AiStreamEvent) => {
+      if (event.requestId !== requestRef.current) return;
+      if (event.type === 'delta') {
+        setTurns((current) =>
+          current.map((turn) =>
+            turn.id === event.requestId
+              ? { ...turn, content: turn.content + event.delta }
+              : turn,
+          ),
+        );
+        return;
+      }
+      if (event.type === 'error') {
+        setError(event.message);
+        setStatus('');
+        setStreaming(false);
+        setTurns((current) =>
+          current.map((turn) =>
+            turn.id === event.requestId ? { ...turn, error: true } : turn,
+          ),
+        );
+        requestRef.current = '';
+        return;
+      }
+      setStreaming(false);
+      setStatus(event.finishReason === 'cancelled' ? '已停止' : '已完成');
+      requestRef.current = '';
+    }).then((off) => {
+      if (active) unlisten = off;
+      else off();
+    });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (requestRef.current) void cancelAiChat(requestRef.current);
+    };
+  }, []);
+
+  const updatePreferences = useCallback((patch: Partial<AiWritingPreferences>) => {
+    setPreferences((current) => {
+      const next = { ...current, ...patch };
+      saveAiPreferences(next);
+      return next;
+    });
+  }, []);
+
+  const context = useMemo(() => {
+    const raw = editor ? readDocumentContext(editor, documentTitle, 4000) : null;
+    const selection = source === 'manual' ? manualText.trim() : raw?.selection ?? '';
+    const before = attachContext
+      ? contextRange === 'paragraph'
+        ? raw?.paragraph ?? ''
+        : raw?.before ?? ''
+      : '';
+    const after = attachContext && contextRange === 'window' ? raw?.after ?? '' : '';
+    return createDocumentContext(
+      {
+        title: documentTitle,
+        selection,
+        before,
+        after,
+        paragraph: raw?.paragraph ?? '',
+      },
+      4000,
+    );
+  }, [attachContext, contextRange, documentTitle, editor, manualText, selectionVersion, source]);
+
+  const scopeLabel = useMemo(() => {
+    const pieces: string[] = [];
+    pieces.push(
+      source === 'manual'
+        ? `手动输入 ${context.selection.length} 字`
+        : context.hasSelection
+          ? `选中 ${context.selection.length} 字`
+          : '未选中文字',
+    );
+    if (attachContext) {
+      pieces.push(
+        contextRange === 'paragraph'
+          ? `当前段落 ${context.paragraph.length} 字`
+          : `前文 ${context.before.length} 字 · 后文 ${context.after.length} 字`,
+      );
+    }
+    return pieces.join(' · ');
+  }, [attachContext, context, contextRange, source]);
+
+  const resetConversation = () => {
+    if (streaming) void cancelAiChat(requestRef.current);
+    requestRef.current = '';
+    lastRequestRef.current = null;
+    setTurns([]);
+    setStatus('');
+    setError('');
+  };
+
+  const startRequest = useCallback(
+    async (
+      snapshot: RequestSnapshot,
+      displayTask: PanelTask,
+      userLabel: string,
+      addUserTurn = true,
+    ) => {
+      const requestId = createId();
+      requestRef.current = requestId;
+      setStreaming(true);
+      setError('');
+      setStatus('生成中…');
+      setTurns((current) => [
+        ...current,
+        ...(addUserTurn
+          ? [
+              {
+                id: `user-${requestId}`,
+                role: 'user' as const,
+                content: userLabel,
+                task: displayTask,
+              },
+            ]
+          : []),
+        { id: requestId, role: 'assistant', content: '', task: displayTask },
+      ]);
+      try {
+        await startAiChat({
+          requestId,
+          connectionId: snapshot.connectionId,
+          model: snapshot.model,
+          messages: snapshot.messages,
+          maxTokens: selectedConnection?.maxOutputTokens ?? 1024,
+          timeoutSecs: 120,
+        });
+      } catch (sendError) {
+        requestRef.current = '';
+        setStreaming(false);
+        setStatus('');
+        setError(sendError instanceof Error ? sendError.message : '发送失败');
+      }
+    },
+    [selectedConnection],
+  );
+
+  const send = async () => {
+    setError('');
+    if (!selectedConnection) {
+      setError('请先在设置 → AI 与模型中添加连接');
+      return;
+    }
+    const promptMessage = message.trim();
+    if (task === 'chat' && !promptMessage) {
+      setError('自由对话需要输入一条消息');
+      return;
+    }
+    if (task !== 'chat' && task !== 'continue' && !context.hasSelection) {
+      setError('请先选中文字，或切换为手动输入');
+      return;
+    }
+    let messages: AiMessage[];
+    try {
+      const prompt = buildPrompt(task, {
+        document: context,
+        preferences,
+        instruction: promptMessage || undefined,
+      });
+      const system = prompt[0];
+      const currentUser = prompt[1];
+      if (task === 'chat') {
+        const previous = turns
+          .filter((turn) => !turn.error)
+          .map((turn) => ({ role: turn.role, content: turn.content }));
+        messages = [system, ...previous, currentUser];
+      } else {
+        messages = prompt;
+      }
+    } catch (promptError) {
+      setError(promptError instanceof Error ? promptError.message : '无法构建提示词');
+      return;
+    }
+    const snapshot = {
+      messages,
+      connectionId: selectedConnection.id,
+      model: model.trim() || selectedConnection.model,
+    };
+    lastRequestRef.current = snapshot;
+    await startRequest(
+      snapshot,
+      task,
+      task === 'chat' ? promptMessage : TASK_LABELS[task],
+    );
+    setMessage('');
+  };
+
+  const regenerate = async () => {
+    const snapshot = lastRequestRef.current;
+    if (!snapshot || streaming) return;
+    setTurns((current) => {
+      const next = [...current];
+      for (let index = next.length - 1; index >= 0; index -= 1) {
+        if (next[index].role === 'assistant') {
+          next.splice(index, 1);
+          break;
+        }
+      }
+      return next;
+    });
+    await startRequest(snapshot, task, TASK_LABELS[task], false);
+  };
+
+  const stop = async () => {
+    const id = requestRef.current;
+    if (!id) return;
+    setStatus('正在停止…');
+    try {
+      await cancelAiChat(id);
+      setStreaming(false);
+    } catch (stopError) {
+      setError(stopError instanceof Error ? stopError.message : '停止失败');
+    }
+  };
+
+  const copy = async (turn: AiTurn) => {
+    try {
+      await copyText(turn.content);
+      setCopiedId(turn.id);
+      window.setTimeout(() => setCopiedId(''), 1600);
+    } catch {
+      setError('复制失败');
+    }
+  };
+
+  const resize = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = width;
+    const move = (moveEvent: PointerEvent) => {
+      setWidth(Math.min(560, Math.max(320, startWidth + (startX - moveEvent.clientX))));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  const togglePreference = <K extends keyof AiWritingPreferences>(
+    key: K,
+    value: AiWritingPreferences[K],
+  ) => updatePreferences({ [key]: value } as Partial<AiWritingPreferences>);
+
+  return (
+    <aside className="ai-assistant-panel" style={{ width }} aria-label="AI 助手">
+      <div
+        className="ai-panel-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="调整 AI 面板宽度"
+        onPointerDown={resize}
+      />
+      <header className="ai-panel-head">
+        <div>
+          <p className="panel-kicker">AI WRITING ASSISTANT</p>
+          <h2>AI 助手</h2>
+        </div>
+        <button type="button" className="icon-button" aria-label="关闭 AI 助手" onClick={onClose}>
+          <Icon name="close" size={15} />
+        </button>
+      </header>
+
+      <div className="ai-panel-scroll" ref={scrollRef}>
+        <section className="ai-panel-section ai-panel-connection">
+          <label className="ai-panel-field">
+            <span>连接</span>
+            <select
+              value={selectedConnection?.id ?? ''}
+              onChange={(event) => {
+                const next = connections.find((item) => item.id === event.target.value);
+                setConnectionId(event.target.value);
+                if (next) setModel(next.model);
+              }}
+              disabled={loading || streaming || connections.length === 0}
+            >
+              {connections.length === 0 ? <option value="">未配置连接</option> : null}
+              {connections.map((connection) => (
+                <option key={connection.id} value={connection.id}>
+                  {connection.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="ai-panel-field">
+            <span>模型</span>
+            <input
+              value={model}
+              onChange={(event) => setModel(event.target.value)}
+              placeholder="模型 ID"
+              disabled={streaming || !selectedConnection}
+              spellCheck={false}
+            />
+          </label>
+          <p className="ai-panel-meta">
+            {selectedConnection
+              ? `${selectedConnection.baseUrl} · 最多 ${selectedConnection.maxOutputTokens} tokens`
+              : '请先在设置 → AI 与模型中添加连接'}
+          </p>
+        </section>
+
+        <details className="ai-panel-section ai-preferences">
+          <summary>写作偏好</summary>
+          <div className="ai-preference-grid">
+            <label className="ai-panel-field">
+              <span>修改强度</span>
+              <select
+                value={preferences.intensity}
+                onChange={(event) =>
+                  togglePreference(
+                    'intensity',
+                    event.target.value as AiWritingPreferences['intensity'],
+                  )
+                }
+              >
+                <option value="light">轻度</option>
+                <option value="balanced">平衡</option>
+                <option value="strong">较强</option>
+              </select>
+            </label>
+            <label className="ai-panel-field">
+              <span>写作风格</span>
+              <select
+                value={preferences.style}
+                onChange={(event) =>
+                  togglePreference('style', event.target.value as AiWritingPreferences['style'])
+                }
+              >
+                <option value="preserve">贴近原文</option>
+                <option value="concise">简洁</option>
+                <option value="literary">文学</option>
+                <option value="plain">平实</option>
+              </select>
+            </label>
+            <label className="ai-panel-field">
+              <span>默认上下文</span>
+              <select
+                value={preferences.defaultContext}
+                onChange={(event) => {
+                  const value = event.target.value as AiWritingPreferences['defaultContext'];
+                  togglePreference('defaultContext', value);
+                  setAttachContext(value !== 'selection');
+                  if (value === 'paragraph') setContextRange('paragraph');
+                  else setContextRange('window');
+                }}
+              >
+                <option value="selection">仅选中文字</option>
+                <option value="paragraph">当前段落</option>
+                <option value="window">前后文</option>
+              </select>
+            </label>
+          </div>
+          <label className="ai-panel-field">
+            <span>自定义写作要求</span>
+            <textarea
+              rows={2}
+              value={preferences.customRequirement}
+              onChange={(event) => togglePreference('customRequirement', event.target.value)}
+              placeholder="例如：克制、少形容词、保留第一人称"
+            />
+          </label>
+        </details>
+
+        <section className="ai-panel-section">
+          <div className="ai-section-label">功能</div>
+          <div className="ai-task-grid">
+            {TASKS.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                className={`ai-task${task === item.id ? ' is-active' : ''}`}
+                aria-pressed={task === item.id}
+                onClick={() => setTask(item.id)}
+                disabled={streaming}
+              >
+                <strong>{item.label}</strong>
+                <span>{item.hint}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="ai-panel-section">
+          <div className="ai-section-label">上下文范围</div>
+          <div className="ai-source-row">
+            <select
+              aria-label="输入来源"
+              value={source}
+              onChange={(event) => setSource(event.target.value as ContextSource)}
+              disabled={streaming}
+            >
+              <option value="selection">当前选中文字</option>
+              <option value="manual">手动输入</option>
+            </select>
+            <label className="ai-check">
+              <input
+                type="checkbox"
+                checked={attachContext}
+                onChange={(event) => setAttachContext(event.target.checked)}
+                disabled={streaming}
+              />
+              附带文稿上下文
+            </label>
+            {attachContext ? (
+              <select
+                aria-label="上下文范围"
+                value={contextRange}
+                onChange={(event) => setContextRange(event.target.value as 'paragraph' | 'window')}
+                disabled={streaming}
+              >
+                <option value="paragraph">当前段落</option>
+                <option value="window">前后文</option>
+              </select>
+            ) : null}
+          </div>
+          {source === 'manual' ? (
+            <textarea
+              className="ai-manual-input"
+              rows={4}
+              value={manualText}
+              onChange={(event) => setManualText(event.target.value)}
+              placeholder="粘贴或输入要处理/分析的文本…"
+              disabled={streaming}
+            />
+          ) : null}
+          <div className="ai-scope" aria-live="polite">
+            <span>本次发送</span>
+            <strong>{scopeLabel}</strong>
+          </div>
+        </section>
+
+        <section className="ai-conversation" aria-live="polite">
+          {turns.length === 0 ? (
+            <div className="ai-conversation-empty">
+              <span>选择功能，放入一段文字，然后开始。</span>
+              <span>请求只会在你点击生成时发送。</span>
+            </div>
+          ) : null}
+          {turns.map((turn) => {
+            if (turn.role === 'user') {
+              return (
+                <div className="ai-turn ai-turn-user" key={turn.id}>
+                  <span className="ai-turn-role">{turn.task ? TASK_LABELS[turn.task] : '你'}</span>
+                  <p>{turn.content}</p>
+                </div>
+              );
+            }
+            const analysis =
+              turn.task === 'analysis' && !streaming && turn.content.trim()
+                ? parseAnalysis(turn.content)
+                : null;
+            return (
+              <div className={`ai-turn ai-turn-assistant${turn.error ? ' is-error' : ''}`} key={turn.id}>
+                <div className="ai-turn-head">
+                  <span className="ai-turn-role">AI</span>
+                  <div className="ai-turn-actions">
+                    {turn.content ? (
+                      <button type="button" className="text-button" onClick={() => void copy(turn)}>
+                        {copiedId === turn.id ? '已复制' : '复制'}
+                      </button>
+                    ) : null}
+                    {!streaming && turn.content && turn.id === turns[turns.length - 1]?.id ? (
+                      <>
+                        <button type="button" className="text-button" onClick={() => void regenerate()}>
+                          重新生成
+                        </button>
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => {
+                            setTask('chat');
+                            setStatus('可以继续提问');
+                            messageRef.current?.focus();
+                          }}
+                        >
+                          继续提问
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+                {turn.content ? (
+                  analysis ? (
+                    <div className="ai-analysis">
+                      {analysis.map((section, index) => (
+                        <div className="ai-analysis-item" key={`${turn.id}-${index}`}>
+                          <strong>{section.title}</strong>
+                          {section.detail ? <p>{section.detail}</p> : null}
+                          {section.suggestion ? (
+                            <div className="ai-analysis-suggestion">
+                              <span>建议</span>
+                              <p>{section.suggestion}</p>
+                            </div>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <MarkdownView text={turn.content} />
+                  )
+                ) : (
+                  <div className="ai-typing">正在生成<span>…</span></div>
+                )}
+              </div>
+            );
+          })}
+          {error ? (
+            <div className="ai-panel-error" role="alert">
+              {error}
+            </div>
+          ) : null}
+        </section>
+      </div>
+
+      <footer className="ai-composer">
+        <textarea
+          ref={messageRef}
+          rows={3}
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          placeholder={task === 'chat' ? '输入问题，或围绕选中的文字提问…' : '补充要求（可选）'}
+          disabled={streaming}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
+              void send();
+            }
+          }}
+        />
+        <div className="ai-composer-actions">
+          <span className="ai-composer-hint">{status || `${TASK_LABELS[task]} · Ctrl+Enter`}</span>
+          {turns.length > 0 && !streaming ? (
+            <button type="button" className="text-button" onClick={resetConversation}>
+              清空
+            </button>
+          ) : null}
+          {streaming ? (
+            <button type="button" className="secondary-button" onClick={() => void stop()}>
+              停止
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => void send()}
+              disabled={loading || !selectedConnection}
+            >
+              生成
+            </button>
+          )}
+        </div>
+      </footer>
+    </aside>
+  );
+}

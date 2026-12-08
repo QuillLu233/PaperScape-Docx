@@ -1,4 +1,10 @@
-import type { AiDocumentContext, AiMessage, AiPromptAction } from './types';
+import type {
+  AiDocumentContext,
+  AiMessage,
+  AiPromptAction,
+  AiWritingPreferences,
+} from './types';
+import { DEFAULT_AI_PREFERENCES } from './preferences';
 
 export interface PromptDefinition {
   action: AiPromptAction;
@@ -11,6 +17,16 @@ export interface PromptDefinition {
 export interface PromptContext {
   document: AiDocumentContext;
   instruction?: string;
+  preferences?: AiWritingPreferences;
+}
+
+export interface PromptParts {
+  baseSystem: string;
+  taskSystem: string;
+  preferenceSystem: string;
+  userInstruction: string;
+  selectedText: string;
+  contextText: string;
 }
 
 const BASE_SYSTEM =
@@ -38,6 +54,15 @@ const PROMPTS: Record<AiPromptAction, PromptDefinition> = {
     system: `${BASE_SYSTEM} 续写要延续上下文，不总结，不跳出当前场景。`,
     instruction: '从光标处继续写下去，约 150 到 300 字，延续当前场景和语气。',
   },
+  analysis: {
+    action: 'analysis',
+    label: '文本分析',
+    description: '分析结构、逻辑、语言和节奏，给出具体问题与修改建议。',
+    system: `${BASE_SYSTEM} 文本分析只输出分析结果，不直接改写原文。`,
+    instruction: `分析下面这段文字的结构、逻辑、语言和节奏。请严格按以下格式输出，每个问题都要有建议：
+问题：具体问题
+建议：对应修改建议`,
+  },
   summarize: {
     action: 'summarize',
     label: '总结',
@@ -51,6 +76,13 @@ const PROMPTS: Record<AiPromptAction, PromptDefinition> = {
     description: '补充动作、感官和环境细节。',
     system: `${BASE_SYSTEM} 扩写只补细节，不改变事件顺序和人物动机。`,
     instruction: '扩写下面这段文字，补充动作、感官和环境细节，长度约为原文的两倍。',
+  },
+  chat: {
+    action: 'chat',
+    label: '自由对话',
+    description: '围绕当前文稿提问，不直接改写正文。',
+    system: `${BASE_SYSTEM} 这是对话模式：回答用户的写作问题，不直接把正文改写成新版本。`,
+    instruction: '',
   },
   custom: {
     action: 'custom',
@@ -67,6 +99,52 @@ export function promptDefinition(action: AiPromptAction): PromptDefinition {
   return PROMPTS[action];
 }
 
+function preferenceBlock(preferences: AiWritingPreferences): string {
+  const intensity = {
+    light: '修改强度：轻度。只做必要的语句修正，尽量保留原句结构。',
+    balanced: '修改强度：平衡。在不改变原意的前提下改善表达和节奏。',
+    strong: '修改强度：较强。允许重组句子和段落，但必须保留事实、人物和语气。',
+  }[preferences.intensity];
+  const style = {
+    preserve: '写作风格：贴近原文，保留作者的用词和叙述距离。',
+    concise: '写作风格：简洁，减少冗余，但不删掉必要信息。',
+    literary: '写作风格：偏文学，重视意象、节奏和留白，避免堆砌辞藻。',
+    plain: '写作风格：平实清楚，使用自然的现代汉语。',
+  }[preferences.style];
+  const requirement = preferences.customRequirement.trim();
+  return ['写作偏好：', intensity, style, requirement ? `额外要求：${requirement}` : '']
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function buildPromptParts(action: AiPromptAction, context: PromptContext): PromptParts {
+  const definition = PROMPTS[action];
+  const preferences = context.preferences ?? DEFAULT_AI_PREFERENCES;
+  const extraInstruction = (context.instruction ?? '').trim();
+  const instruction =
+    action === 'custom' || action === 'chat'
+      ? extraInstruction
+      : [definition.instruction, extraInstruction ? `补充要求：${extraInstruction}` : '']
+          .filter(Boolean)
+          .join('\n');
+  if (!instruction) throw new Error('请填写自定义指令');
+  if (
+    !context.document.selection &&
+    action !== 'continue' &&
+    action !== 'chat'
+  ) {
+    throw new Error('请先选中一段文字，或填写手动输入内容');
+  }
+  return {
+    baseSystem: BASE_SYSTEM,
+    taskSystem: definition.system,
+    preferenceSystem: preferenceBlock(preferences),
+    userInstruction: instruction,
+    selectedText: context.document.selection,
+    contextText: contextBlock(context.document),
+  };
+}
+
 function contextBlock(document: AiDocumentContext): string {
   const parts = [
     `作品：${document.title || '未命名文稿'}`,
@@ -78,19 +156,12 @@ function contextBlock(document: AiDocumentContext): string {
 }
 
 export function buildPrompt(action: AiPromptAction, context: PromptContext): AiMessage[] {
-  const definition = PROMPTS[action];
-  const instruction =
-    action === 'custom' ? (context.instruction ?? '').trim() : definition.instruction;
-  if (!instruction) throw new Error('请填写自定义指令');
-  if (!context.document.selection && action !== 'continue') {
-    throw new Error('请先选中一段文字');
-  }
-
+  const parts = buildPromptParts(action, context);
   return [
-    { role: 'system', content: definition.system },
     {
-      role: 'user',
-      content: `${instruction}\n\n${contextBlock(context.document)}`,
+      role: 'system',
+      content: `${parts.baseSystem}\n${parts.taskSystem}\n${parts.preferenceSystem}`,
     },
+    { role: 'user', content: `${parts.userInstruction}\n\n${parts.contextText}` },
   ];
 }

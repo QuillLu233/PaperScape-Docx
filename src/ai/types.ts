@@ -73,10 +73,23 @@ export type AiStreamEvent =
 export type AiPromptAction =
   | 'rewrite'
   | 'polish'
+  | 'analysis'
   | 'continue'
   | 'summarize'
   | 'expand'
+  | 'chat'
   | 'custom';
+
+export type AiRewriteIntensity = 'light' | 'balanced' | 'strong';
+export type AiWritingStyle = 'preserve' | 'concise' | 'literary' | 'plain';
+export type AiContextRange = 'selection' | 'paragraph' | 'window';
+
+export interface AiWritingPreferences {
+  intensity: AiRewriteIntensity;
+  style: AiWritingStyle;
+  defaultContext: AiContextRange;
+  customRequirement: string;
+}
 
 export interface AiDocumentContext {
   title: string;

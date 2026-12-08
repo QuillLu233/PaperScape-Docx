@@ -48,6 +48,8 @@ interface EditorPaneProps {
   header?: ReactNode;
   onEditorReady?: (editor: Editor | null) => void;
   onActivate?: () => void;
+  onToggleAi?: () => void;
+  aiOpen?: boolean;
   proofreadingEnabled?: boolean;
   proofreadingDictionary?: string[];
   proofreadingIgnored?: string[];
@@ -74,6 +76,8 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
     header,
     onEditorReady,
     onActivate,
+    onToggleAi,
+    aiOpen = false,
     proofreadingEnabled = false,
     proofreadingDictionary = [],
     proofreadingIgnored = [],
@@ -538,7 +542,12 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
       onPointerDownCapture={onActivate}
     >
       <div className="editor-top">
-        {!readOnly && !hideToolbar ? <EditorToolbar editor={editor} onFind={() => setSearchOpen(true)} /> : null}
+        {!readOnly && !hideToolbar ? <EditorToolbar
+            editor={editor}
+            onFind={() => setSearchOpen(true)}
+            onToggleAi={onToggleAi}
+            aiOpen={aiOpen}
+          /> : null}
         {searchOpen && editor ? (
           <FindReplaceBar editor={editor} onClose={() => setSearchOpen(false)} />
         ) : null}

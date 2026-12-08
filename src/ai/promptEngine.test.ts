@@ -18,8 +18,10 @@ describe('AI prompt engine', () => {
       'rewrite',
       'polish',
       'continue',
+      'analysis',
       'summarize',
       'expand',
+      'chat',
       'custom',
     ]);
     expect(promptDefinition('polish').label).toBe('润色选中内容');
@@ -32,9 +34,10 @@ describe('AI prompt engine', () => {
     expect(messages[1].content).toContain('示例文稿');
     expect(messages[1].content).toContain('风从窗子吹进来。');
     expect(messages[1].content).toContain('下午很安静。');
+    expect(messages[0].content).toContain('修改强度');
   });
 
-  it('requires a selection except for continuation', () => {
+  it('requires a selection except for continuation and chat', () => {
     expect(() =>
       buildPrompt('rewrite', {
         document: { ...document, selection: '', hasSelection: false },
@@ -43,6 +46,12 @@ describe('AI prompt engine', () => {
     expect(() =>
       buildPrompt('continue', {
         document: { ...document, selection: '', hasSelection: false },
+      }),
+    ).not.toThrow();
+    expect(() =>
+      buildPrompt('chat', {
+        document: { ...document, selection: '', hasSelection: false },
+        instruction: '这一段的节奏怎么样？',
       }),
     ).not.toThrow();
   });

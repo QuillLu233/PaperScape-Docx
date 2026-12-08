@@ -42,7 +42,14 @@ function Separator() {
   return <span className="toolbar-separator" aria-hidden="true" />;
 }
 
-export function EditorToolbar({ editor, onFind }: { editor: Editor | null; onFind: () => void }) {
+interface EditorToolbarProps {
+  editor: Editor | null;
+  onFind: () => void;
+  onToggleAi?: () => void;
+  aiOpen?: boolean;
+}
+
+export function EditorToolbar({ editor, onFind, onToggleAi, aiOpen }: EditorToolbarProps) {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState('');
 
@@ -338,6 +345,20 @@ export function EditorToolbar({ editor, onFind }: { editor: Editor | null; onFin
         <ToolbarButton label="查找与替换 (Ctrl+F)" onClick={onFind}>
           <Icon name="search" size={16} />
         </ToolbarButton>
+        {onToggleAi ? (
+          <button
+            type="button"
+            className={`toolbar-ai-entry${aiOpen ? ' is-active' : ''}`}
+            aria-label="AI 助手"
+            aria-pressed={aiOpen}
+            title="AI 助手"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={onToggleAi}
+          >
+            <span className="ai-entry-mark">AI</span>
+            <span>助手</span>
+          </button>
+        ) : null}
         <ToolbarButton
           label="撤销 (Ctrl+Z)"
           disabled={disabled || !state?.canUndo}
