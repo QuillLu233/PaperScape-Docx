@@ -1543,12 +1543,19 @@ export default function App() {
             ) : (
               <main className="editor-pane document-empty" aria-label="未选择文稿">
                 <div className="document-empty-card">
-                  <Icon name="file" size={26} />
+                  <div className="document-empty-icon">
+                    <Icon name="file" size={26} />
+                  </div>
+                  <p className="document-empty-kicker">开始写作</p>
                   <h2>{documentRoot ? '选择一个 DOCX 文稿' : '新建或打开文稿'}</h2>
-                  <p>
+                  <p className="document-empty-lead">
                     {documentRoot
-                      ? '从左侧真实文件夹树选择 Word 文档。也可以拖入 DOCX 或文件夹。'
+                      ? '从左侧文件夹树选择 Word 文档，或把 DOCX 直接拖到这里。'
                       : '无需先创建 PaperScape 项目，直接编辑磁盘上的 Word 文档。'}
+                  </p>
+                  <p className="document-empty-hint">
+                    <Icon name="folder" size={12} />
+                    {documentRoot ? '也可以拖入整个文件夹' : '支持拖入 DOCX 文件或文件夹'}
                   </p>
                   <div className="document-empty-actions">
                     <button type="button" className="primary-button" onClick={() => void handleOpenDocx()}>
