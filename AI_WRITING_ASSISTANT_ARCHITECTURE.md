@@ -98,7 +98,7 @@
 - Rust 全部使用 `Result<_, String>`；没有 `log`/`tracing` 初始化。
 - 测试：
   - 前端 Vitest + jsdom + Testing Library。
-  - 27 个测试文件，113 个测试通过（Phase 0 新增 5 个 AI 测试文件、17 个测试）。
+  - 32 个测试文件，124 个测试通过。
   - Rust 单元测试位于各模块；AI 骨架新增 4 个协议测试。
   - 现有测试不 mock 网络，因为没有网络层。
 - AI 需要补充可脱敏的诊断日志，但不得记录 API Key、完整提示词或正文。
@@ -277,7 +277,7 @@ src-tauri/src/
 - `src/ai` 纯模块通过 TypeScript 与单元测试。
 - Rust `ai.rs` 协议测试通过。
 - 不新增 AI 网络请求、不存储 Key、不改变现有 UI。
-- 前端 113 个测试与 Rust 25 个测试保持通过。
+- 前端 124 个测试与 Rust 25 个测试保持通过。
 
 ### Phase 1 验收
 

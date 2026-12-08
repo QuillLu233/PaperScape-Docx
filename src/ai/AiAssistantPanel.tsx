@@ -9,6 +9,7 @@ import {
 } from './api';
 import { parseAnalysis } from './analysis';
 import { applyPlan, planApply } from './apply';
+import { evaluateApplyGuard } from './applyGuard';
 import { toPlainSuggestion } from './applyText';
 import { createDocumentContext, readDocumentContext } from './documentContext';
 import { MarkdownView } from './MarkdownView';
@@ -490,28 +491,31 @@ export function AiAssistantPanel({
       setError('当前没有可用的编辑器，结果已保留，可复制后手动使用');
       return;
     }
-    if (snapshot.documentKey !== documentKey) {
-      setError('这段结果绑定的是另一份文稿。请切回原文稿后再应用，或复制结果。');
-      return;
-    }
-    if (!snapshot.editableRange) {
-      setError('这段结果来自手动输入，没有可替换的原文位置；请复制结果。');
-      return;
-    }
     const currentText = editor.state.doc.textBetween(
       snapshot.from,
       snapshot.to,
       '\n',
       '\n',
     );
-    const sourceChanged =
-      snapshot.sourceText.length > 0 && currentText.trim() !== snapshot.sourceText.trim();
-    if (sourceChanged) {
+    const guard = evaluateApplyGuard(snapshot, {
+      documentKey,
+      currentText,
+      version: editorRevision,
+      documentHash: hashText(editor.state.doc.textContent),
+    });
+    if (guard === 'other-document') {
+      setError('这段结果绑定的是另一份文稿。请切回原文稿后再应用，或复制结果。');
+      return;
+    }
+    if (guard === 'manual-source') {
+      setError('这段结果来自手动输入，没有可替换的原文位置；请复制结果。');
+      return;
+    }
+    if (guard === 'source-changed') {
       setError('原文位置的内容已经改变，无法安全替换。请复制结果后手动调整。');
       return;
     }
-    const hashChanged = snapshot.documentHash !== hashText(editor.state.doc.textContent);
-    if (hashChanged || snapshot.version !== editorRevision) {
+    if (guard === 'requires-confirmation') {
       const confirmed = window.confirm(
         `原文在生成后发生过修改。仍要按原选区应用「${TASK_LABELS[turn.task ?? 'polish']}」结果吗？`,
       );
