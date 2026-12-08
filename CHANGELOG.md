@@ -1,11 +1,19 @@
 # 版本更新日志
 
+## V2.1.0-dev.0 — 2026-12-08 开发准备
+
+- 新建 `dev/2.1` 开发分支。
+- 2.0 系列包体冻结到 `release/2.0/packages/`，文档归档到 `release/2.0/docs/`。
+- 生成唯一 2.1 开发包：`release/2.1-dev/PaperScape-v2.1.0-dev.0-Portable.zip`。
+- 2.1 开发包使用独立标识 `com.paperscape.dev21` 和独立 WebView2 数据目录。
+- 开发包首次启动停在启动页，不读取 2.0、1.1 的最近项目、主题或会话记录。
+
 ## V2.0.2 — 2026-12-07 选择颜色优化
 
 - 提高长按滑动选字时的选区对比度。
 - 环境主题的选区改为实色强调色，并按选区底色自动选择深/浅文字色。
 - 圣诞颂歌主题的选区由浅桃色改为酒红色。
-- 便携包：`release/PaperScape-v2.0.2-Cleanroom-Portable.zip`。
+- 便携包：`release/2.0/packages/PaperScape-v2.0.2-Cleanroom-Portable.zip`。
 - SHA256：`A83C7D7C9CC9EB9E89BCF456420268E09B287C0FB3C09A490C8ACBAFF4B34077`。
 
 ## V2.0.1 — 2026-11-25 修复版
@@ -14,12 +22,12 @@
 - 零字节 .docx 现在按空白文稿打开，可直接输入并保存为新的 DOCX 内容。
 - 修复段首右引号被强制改成左引号；校对不再把跨段对话的单个右引号误报为缺少左引号。
 - 正常的空白 DOCX、新建文稿和双文稿分屏行为保持不变。
-- 便携包：`release/PaperScape-v2.0.1-Cleanroom-Portable.zip`。
+- 便携包：`release/2.0/packages/PaperScape-v2.0.1-Cleanroom-Portable.zip`。
 - SHA256：`3FC6FDA54935F1E605B962FFEA7298A52AF367401E2D838D1A349B20FCE50D9E`。
 
 ## V2.0.0 — 2026-11-22 正式发布
 
-- 正式发布 Windows 绿色便携包：`release/PaperScape-v2.0.0-Cleanroom-Portable.zip`。
+- 正式发布 Windows 绿色便携包：`release/2.0/packages/PaperScape-v2.0.0-Cleanroom-Portable.zip`。
 - 独立应用标识 `com.paperscape.cleanroom`，不读取旧版 PaperScape 的最近项目、主题或会话记录。
 - 默认界面配色恢复“跟随主题”，首次启动外观主题默认跟随系统。
 - 环境动效功能彻底移除。
@@ -89,7 +97,7 @@
 - 纸张模式与沉浸模式分别保存宽度、透明度、边距和阴影。
 - 新增官方/我的预设选择器、自定义预设保存/复制/重命名/删除/导入/导出/恢复默认。
 - 旧 V1.1 外观配置兼容迁移；动效配置进入数据结构，实际渲染留待 Phase 2。
-- 开发便携包：`release/PaperScape-v2.0.0-dev.0-Portable.zip`。
+- 开发便携包：`release/2.0/packages/PaperScape-v2.0.0-dev.0-Portable.zip`。
 
 ### 开发环境
 

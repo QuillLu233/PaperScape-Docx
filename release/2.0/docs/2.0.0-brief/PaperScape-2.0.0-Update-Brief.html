@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>PaperScape 纸境 2.0.0 更新简报</title>
+<style>
+  :root {
+    --wine: #4d2029;
+    --wine-deep: #2b1117;
+    --cream: #f6ead9;
+    --paper: #fffaf0;
+    --gold: #d6b36a;
+    --ink: #342329;
+    --muted: #8d716d;
+    --line: rgba(77, 32, 41, 0.16);
+  }
+  * { box-sizing: border-box; }
+  @page { size: A4; margin: 0; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    color: var(--ink);
+    background: #e8dfd2;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    padding: 18mm 17mm;
+    background: var(--paper);
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+  }
+  .page:last-child { page-break-after: auto; }
+  .cover {
+    background:
+      radial-gradient(circle at 84% 12%, rgba(214, 179, 106, 0.24), transparent 30%),
+      linear-gradient(145deg, #2b1117 0%, #4d2029 58%, #6c2d32 100%);
+    color: #fff8ec;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .cover .kicker { color: #e7c98c; }
+  .cover h1 { font-size: 42px; line-height: 1.13; margin: 10px 0 18px; letter-spacing: 0.02em; }
+  .cover h1 span { color: #e8c987; }
+  .cover .lead { color: #e7d5c7; font-size: 15px; line-height: 1.9; max-width: 150mm; }
+  .cover .masthead { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.16em; font-size: 12px; }
+  .mark {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg, #8cb7a3, #d4b66e);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.45);
+  }
+  .cover .bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+  .cover .release { color: #d8c4b2; font-size: 11px; line-height: 1.8; }
+  .cover .big { font-family: Georgia, "Times New Roman", serif; font-size: 86px; line-height: 0.9; color: #e8c987; letter-spacing: -0.04em; }
+  .kicker { font-size: 10px; letter-spacing: 0.2em; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  h2 { font-size: 26px; margin: 8px 0 8px; letter-spacing: -0.01em; }
+  h3 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 0; font-size: 12px; line-height: 1.85; color: #5a4441; }
+  .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 14px; }
+  .section-head .no { font-family: Georgia, serif; color: #b58b52; font-size: 28px; line-height: 1; }
+  .hero {
+    width: 100%; border-radius: 8px; display: block;
+    box-shadow: 0 14px 40px rgba(43, 17, 23, 0.18);
+  }
+  .caption { margin-top: 7px; font-size: 10px; color: var(--muted); line-height: 1.6; }
+  .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm; margin-top: 7mm; }
+  .theme-card { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fbf4e7; }
+  .theme-card img { width: 100%; display: block; }
+  .theme-card .copy { padding: 10px 12px 12px; }
+  .theme-card .tag { color: #a97448; font-size: 9px; letter-spacing: 0.14em; font-weight: 700; }
+  .theme-card p { font-size: 10.5px; line-height: 1.7; }
+  .theme-card h3 { margin-top: 4px; }
+  .swatches { display: flex; gap: 4px; margin: 8px 0 0; }
+  .swatches i { display: block; width: 18px; height: 8px; border-radius: 2px; }
+  .two-col { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 7mm; align-items: start; }
+  .feature-list { list-style: none; padding: 0; margin: 0; }
+  .feature-list li { border-top: 1px solid var(--line); padding: 9px 0; font-size: 11px; line-height: 1.7; color: #5a4441; }
+  .feature-list b { color: var(--wine); }
+  .feature-list li:last-child { border-bottom: 1px solid var(--line); }
+  .quote {
+    background: #f1e5d3; border-left: 3px solid #b58b52; padding: 13px 15px;
+    font-family: "Songti SC", SimSun, serif; font-size: 14px; line-height: 1.9; color: #5c382f;
+  }
+  .shot { border-radius: 8px; box-shadow: 0 12px 30px rgba(43,17,23,0.15); width: 100%; display: block; }
+  .page-footer { position: absolute; left: 17mm; right: 17mm; bottom: 9mm; border-top: 1px solid var(--line); padding-top: 6px; display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); }
+  .release-box { border: 1px solid var(--line); background: #f8efdf; border-radius: 8px; padding: 14px 16px; margin-top: 6mm; }
+  .release-box .row { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 10.5px; }
+  .release-box .row:last-child { border-bottom: 0; }
+  .release-box .row span:last-child { color: var(--muted); text-align: right; word-break: break-all; }
+  .note { font-size: 10px; color: var(--muted); line-height: 1.7; }
+  .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; font-size: 9px; margin-right: 4px; color: #7d5a46; }
+  @media screen {
+    body { padding: 20px 0; }
+    .page { margin: 0 auto 18px; box-shadow: 0 10px 35px rgba(0,0,0,0.12); }
+  }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div>
+    <div class="masthead"><span class="mark"></span> PAPERSCAPE 纸境</div>
+    <p class="kicker" style="margin-top: 30mm;">RELEASE BRIEF · 2026.11.22</p>
+    <h1>把写作放回<br /><span>安静、清楚、从容</span>的地方</h1>
+    <p class="lead">PaperScape 2.0.0 正式版带来双文稿分屏、Windows 系统音乐控制台、统一环境预设，以及两款可全年手动切换的节日主题。界面退到文字后面，写作重新拥有自己的呼吸。</p>
+  </div>
+  <div class="bottom">
+    <div class="release">
+      <strong style="color:#fff8ec;">PaperScape 2.0.0</strong><br />
+      Windows 绿色便携版 · Cleanroom 独立数据版
+    </div>
+    <div class="big">2.0</div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="section-head">
+    <div><span class="kicker">ENVIRONMENT THEMES</span><h2>两款节日主题，进入同一张书桌</h2></div>
+    <div class="no">01</div>
+  </div>
+  <p>节日主题不改变 DOCX 内容、光标或撤销历史。它只改变界面配色、纸张、背景与推荐写作环境；用户可以随时切换回常驻主题。</p>
+  <img class="hero" src="images/01-festival-themes.png" alt="两款节日主题的环境预设选择器" />
+  <p class="caption">环境预设 → 节日主题：圣诞颂歌、岁序新春。截图使用示例文稿与示例文件夹。</p>
+
+  <div class="theme-grid">
+    <article class="theme-card">
+      <img src="images/02-christmas-carol.png" alt="圣诞颂歌主题" />
+      <div class="copy">
+        <span class="tag">12 · CHRISTMAS CAROL</span>
+        <h3>圣诞颂歌</h3>
+        <p>酒红与松柏绿的深色书桌，暖金色作为唯一亮部。适合夜间长文、旧稿整理和安静的冬季写作。</p>
+        <div class="swatches"><i style="background:#781c2d"></i><i style="background:#28594b"></i><i style="background:#f1d5a0"></i><i style="background:#fff7e9"></i></div>
+      </div>
+    </article>
+    <article class="theme-card">
+      <img src="images/03-spring-festival.png" alt="岁序新春主题" />
+      <div class="copy">
+        <span class="tag">13 · SPRING FESTIVAL</span>
+        <h3>岁序新春</h3>
+        <p>朱砂红与暖金的书桌，宣纸白承载正文。适合节日期间的轻写作，也适合把旧章节重新摊开。</p>
+        <div class="swatches"><i style="background:#791924"></i><i style="background:#d58043"></i><i style="background:#f5d79c"></i><i style="background:#fff5e2"></i></div>
+      </div>
+    </article>
+  </div>
+  <div class="page-footer"><span>PaperScape 2.0.0 · Release Brief</span><span>01 / 03</span></div>
+</section>
+
+<section class="page">
+  <div class="section-head">
+    <div><span class="kicker">WRITING WORKSPACE</span><h2>一份文稿，两个视角</h2></div>
+    <div class="no">02</div>
+  </div>
+  <div class="two-col">
+    <div>
+      <p>双文稿分屏把参考稿放在右侧，默认只读，不打断正在写的这一页。两侧独立滚动、缩放、撤销与保存；共享工具栏跟随当前活动页。</p>
+      <ul class="feature-list" style="margin-top:10px;">
+        <li><b>右侧参考</b> · 从文件栏右键“在右侧打开”，或直接拖入另一份 DOCX。</li>
+        <li><b>可解锁编辑</b> · 需要时把参考稿切换为可编辑，仍保留独立保存状态。</li>
+        <li><b>中线可拖动</b> · 向右扩大左窗格，向左扩大右窗格。</li>
+        <li><b>文件栏右键</b> · 打开、在右侧打开、在资源管理器中显示、复制路径、刷新列表。</li>
+      </ul>
+      <div class="quote" style="margin-top:12px;">“先看参考，再写自己的句子。”<br />分屏不是把两篇文稿挤在一起，而是让对照发生在同一个安静的窗口里。</div>
+    </div>
+    <div>
+      <img class="shot" src="images/04-dual-document.png" alt="双文稿分屏" />
+      <p class="caption">左侧示例章节 01，右侧示例章节 02，只读参考。</p>
+    </div>
+  </div>
+  <img class="shot" src="images/05-file-menu.png" alt="文件栏右键菜单" style="margin-top:8mm;" />
+  <p class="caption">文件栏右键菜单已恢复，位置自动限制在窗口内。截图使用示例文稿。</p>
+  <div class="page-footer"><span>PaperScape 2.0.0 · Release Brief</span><span>02 / 03</span></div>
+</section>
+
+<section class="page">
+  <div class="section-head">
+    <div><span class="kicker">WHAT ELSE IS NEW</span><h2>更多变化，仍然服务于写作</h2></div>
+    <div class="no">03</div>
+  </div>
+  <div class="two-col">
+    <div>
+      <ul class="feature-list">
+        <li><b>Windows 音乐控制台</b> · 状态栏与专注模式入口，支持系统媒体会话、播放/暂停、切歌和进度。</li>
+        <li><b>统一环境预设</b> · 13 款官方主题，背景、纸张、界面 Tokens 与正文颜色一起切换。</li>
+        <li><b>跟随主题</b> · 默认界面配色跟随环境；首次启动外观主题跟随系统。</li>
+        <li><b>文件与保存</b> · DOCX 直接编辑、自动保存、恢复草稿与备份。</li>
+        <li><b>专注写作</b> · 更安静的全屏写作界面，保留纸张与背景的层次。</li>
+        <li><b>Cleanroom 独立包</b> · 使用独立应用标识，不读取旧版最近项目、主题或会话记录。</li>
+      </ul>
+    </div>
+    <div>
+      <div class="release-box">
+        <h3 style="margin-bottom:10px;">正式版信息</h3>
+        <div class="row"><span>版本</span><span>2.0.0</span></div>
+        <div class="row"><span>发布分支</span><span>release/2.0</span></div>
+        <div class="row"><span>标签</span><span>v2.0.0</span></div>
+        <div class="row"><span>形式</span><span>Windows 绿色便携 ZIP</span></div>
+        <div class="row"><span>数据</span><span>com.paperscape.cleanroom</span></div>
+      </div>
+      <div class="quote" style="margin-top:10px;">环境动效功能已彻底移除。<br />把安静留给文字。</div>
+    </div>
+  </div>
+  <div class="release-box" style="margin-top:10mm;">
+    <h3 style="margin-bottom:10px;">体验顺序建议</h3>
+    <div class="row"><span>01</span><span>打开示例文稿，先试读一段。</span></div>
+    <div class="row"><span>02</span><span>在“环境预设”中切换圣诞颂歌与岁序新春。</span></div>
+    <div class="row"><span>03</span><span>右键另一份章节，选择“在右侧打开”。</span></div>
+    <div class="row"><span>04</span><span>拖动中线，找到适合自己的对照比例。</span></div>
+    <div class="row"><span>05</span><span>回到正文，继续写。</span></div>
+  </div>
+  <p class="note" style="margin-top:8mm;">截图说明：本文所有截图均使用中性的“示例文稿 / 示例章节”，不包含任何个人软件使用内容、个人文件路径、音乐记录或真实文稿。节日主题可全年手动选择，不做日期自动切换。系统媒体控制取决于播放器是否提供 GSMTC/兼容会话；未提供的能力会自动禁用。</p>
+  <div class="page-footer"><span>PaperScape 2.0.0 · Release Brief</span><span>03 / 03</span></div>
+</section>
+
+</body>
+</html>

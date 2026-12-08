@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PaperScape 纸境 Dev 2.1",
+  "identifier": "com.paperscape.dev21",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "PaperScape 纸境 · 2.1 Dev",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640,
+        "center": true,
+        "resizable": true,
+        "maximizable": true,
+        "minimizable": true,
+        "closable": true,
+        "decorations": false,
+        "transparent": false,
+        "shadow": true,
+        "focus": true
+      }
+    ]
+  }
+}
