@@ -7,7 +7,7 @@
 - 生成唯一 2.1 开发包：`release/2.1-dev/PaperScape-v2.1.0-dev.0-Portable.zip`。
 - 2.1 开发包使用独立标识 `com.paperscape.dev21` 和独立 WebView2 数据目录。
 - 开发包首次启动停在启动页，不读取 2.0、1.1 的最近项目、主题或会话记录。
-- 阶段 1：设置 → AI 与模型，支持多份 OpenAI-compatible 连接、连接测试、流式回复、停止生成和开发调试界面。
+- 阶段 1：设置 → AI 与模型，支持多份 OpenAI-compatible 连接、输出上限、连接测试、流式回复、停止生成和开发调试界面。
 - API Key 保存为 Windows DPAPI 密文，连接普通字段保存在本地；不做编辑器改写。
 
 ## V2.0.2 — 2026-12-07 选择颜色优化

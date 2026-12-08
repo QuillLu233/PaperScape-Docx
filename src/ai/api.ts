@@ -21,6 +21,7 @@ export function saveAiConnection(draft: AiConnectionDraft): Promise<AiConnection
       name: draft.name,
       baseUrl: draft.baseUrl,
       model: draft.model,
+      maxOutputTokens: draft.maxOutputTokens,
       apiKey: draft.apiKey.trim() || null,
       makeDefault: draft.makeDefault,
     },

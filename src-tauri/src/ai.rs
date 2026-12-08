@@ -45,6 +45,8 @@ pub struct AiConnectionRecord {
     pub name: String,
     pub base_url: String,
     pub model: String,
+    #[serde(default = "default_max_output_tokens")]
+    pub max_output_tokens: u32,
     pub is_default: bool,
     pub created_at: u64,
     pub updated_at: u64,
@@ -57,6 +59,7 @@ pub struct PublicAiConnection {
     pub name: String,
     pub base_url: String,
     pub model: String,
+    pub max_output_tokens: u32,
     pub is_default: bool,
     pub has_key: bool,
     pub created_at: u64,
@@ -70,6 +73,7 @@ pub struct AiConnectionInput {
     pub name: String,
     pub base_url: String,
     pub model: String,
+    pub max_output_tokens: Option<u32>,
     pub api_key: Option<String>,
     pub make_default: bool,
 }
@@ -201,6 +205,10 @@ pub fn sse_data(frame: &str) -> Option<String> {
     } else {
         Some(data)
     }
+}
+
+fn default_max_output_tokens() -> u32 {
+    1024
 }
 
 fn now_ms() -> u64 {
@@ -430,6 +438,7 @@ fn public_connection(record: &AiConnectionRecord, secrets: &SecretFile) -> Publi
         name: record.name.clone(),
         base_url: record.base_url.clone(),
         model: record.model.clone(),
+        max_output_tokens: record.max_output_tokens,
         is_default: record.is_default,
         has_key: secrets.keys.contains_key(&record.id),
         created_at: record.created_at,
@@ -651,7 +660,12 @@ async fn stream_chat(
         .model
         .clone()
         .unwrap_or_else(|| connection.model.clone());
-    let payload = chat_payload(&request, &model, true, None);
+    let payload = chat_payload(
+        &request,
+        &model,
+        true,
+        Some(request.max_tokens.unwrap_or(connection.max_output_tokens)),
+    );
     let response = match client
         .post(url)
         .bearer_auth(api_key.clone())
@@ -1046,6 +1060,9 @@ pub fn ai_connection_save(
         record.name = name.to_string();
         record.base_url = base_url;
         record.model = model.to_string();
+        if let Some(tokens) = input.max_output_tokens {
+            record.max_output_tokens = tokens.clamp(64, 32768);
+        }
         record.updated_at = now;
         connections[index] = record;
     } else {
@@ -1054,6 +1071,7 @@ pub fn ai_connection_save(
             name: name.to_string(),
             base_url,
             model: model.to_string(),
+            max_output_tokens: input.max_output_tokens.unwrap_or(1024).clamp(64, 32768),
             is_default: false,
             created_at: now,
             updated_at: now,
@@ -1225,6 +1243,7 @@ mod tests {
             name: "本地".into(),
             base_url: "http://127.0.0.1:11434/v1".into(),
             model: "qwen".into(),
+            max_output_tokens: 1024,
             is_default: true,
             created_at: 1,
             updated_at: 2,

@@ -190,7 +190,9 @@ export function AiSettingsSection() {
                 <strong>{connection.name}</strong>
                 {connection.isDefault ? <span className="ai-default-badge">默认</span> : null}
               </div>
-              <div className="ai-connection-model">{connection.model}</div>
+              <div className="ai-connection-model">
+                {connection.model} · 最多 {connection.maxOutputTokens} tokens
+              </div>
               <div className="ai-connection-url" title={connection.baseUrl}>
                 {connection.baseUrl}
               </div>
@@ -291,6 +293,22 @@ export function AiSettingsSection() {
               onChange={(event) => setEditing({ ...editing, model: event.target.value })}
               placeholder="gpt-4o-mini / deepseek-chat / qwen"
               spellCheck={false}
+            />
+          </label>
+          <label className="ai-field">
+            <span>输出上限（tokens）</span>
+            <input
+              type="number"
+              min={64}
+              max={32768}
+              step={64}
+              value={editing.maxOutputTokens}
+              onChange={(event) =>
+                setEditing({
+                  ...editing,
+                  maxOutputTokens: Math.min(32768, Math.max(64, Number(event.target.value) || 64)),
+                })
+              }
             />
           </label>
           <label className="settings-check-row">

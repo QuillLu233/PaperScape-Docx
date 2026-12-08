@@ -34,6 +34,7 @@ describe('AI connection helpers', () => {
       name: ' ',
       baseUrl: 'not a url',
       model: '',
+      maxOutputTokens: 1024,
       apiKey: '',
       makeDefault: false,
     });
@@ -51,6 +52,7 @@ describe('AI connection helpers', () => {
       name: '本地',
       baseUrl: 'http://127.0.0.1:11434/v1',
       model: 'qwen',
+      maxOutputTokens: 1024,
       isDefault: true,
       hasKey: true,
       createdAt: 1,

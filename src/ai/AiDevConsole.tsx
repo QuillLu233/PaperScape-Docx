@@ -75,6 +75,7 @@ export function AiDevConsole({ connections }: AiDevConsoleProps) {
       setError('请输入一条消息');
       return;
     }
+    const selected = connections.find((connection) => connection.id === connectionId);
     const id = requestId();
     activeRequestRef.current = id;
     setStreaming(true);
@@ -84,7 +85,7 @@ export function AiDevConsole({ connections }: AiDevConsoleProps) {
         connectionId,
         messages: [{ role: 'user', content: message.trim() }],
         temperature: 0.7,
-        maxTokens: 512,
+        maxTokens: selected?.maxOutputTokens ?? 1024,
         timeoutSecs: 120,
       });
     } catch (sendError) {
@@ -92,7 +93,7 @@ export function AiDevConsole({ connections }: AiDevConsoleProps) {
       setStreaming(false);
       setError(sendError instanceof Error ? sendError.message : '发送失败');
     }
-  }, [connectionId, message]);
+  }, [connectionId, connections, message]);
 
   const stop = useCallback(async () => {
     const id = activeRequestRef.current;

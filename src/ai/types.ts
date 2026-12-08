@@ -11,6 +11,7 @@ export interface AiConnection {
   name: string;
   baseUrl: string;
   model: string;
+  maxOutputTokens: number;
   isDefault: boolean;
   hasKey: boolean;
   createdAt: number;
@@ -23,6 +24,7 @@ export interface AiConnectionDraft {
   name: string;
   baseUrl: string;
   model: string;
+  maxOutputTokens: number;
   apiKey: string;
   makeDefault: boolean;
 }
