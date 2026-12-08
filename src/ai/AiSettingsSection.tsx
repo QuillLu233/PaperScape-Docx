@@ -29,7 +29,12 @@ const STATUS_LABELS: Record<AiConnectionTestResult['status'], string> = {
   internal: '内部错误',
 };
 
-export function AiSettingsSection() {
+interface AiSettingsSectionProps {
+  enabled?: boolean;
+  onEnabledChange?: (value: boolean) => void;
+}
+
+export function AiSettingsSection({ enabled = true, onEnabledChange }: AiSettingsSectionProps) {
   const [connections, setConnections] = useState<AiConnection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -49,6 +54,10 @@ export function AiSettingsSection() {
   );
 
   const load = useCallback(async () => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
     if (!desktop) {
       setLoading(false);
       setError('AI 设置需要在 PaperScape 桌面应用中使用。');
@@ -63,7 +72,7 @@ export function AiSettingsSection() {
     } finally {
       setLoading(false);
     }
-  }, [desktop]);
+  }, [desktop, enabled]);
 
   useEffect(() => {
     void load();
@@ -149,6 +158,30 @@ export function AiSettingsSection() {
     }
   };
 
+  if (!enabled) {
+    return (
+      <section className="settings-section ai-settings" aria-labelledby="ai-settings-heading">
+        <div className="settings-label-row">
+          <h3 id="ai-settings-heading" className="settings-label">
+            AI 与模型
+          </h3>
+          <span className="ai-enable-state">已关闭</span>
+        </div>
+        <label className="toggle-row ai-enable-row">
+          <input
+            type="checkbox"
+            checked={false}
+            onChange={() => onEnabledChange?.(true)}
+          />
+          <span>启用 AI 助手</span>
+        </label>
+        <p className="settings-note">
+          开启后显示编辑器 AI 入口、选区快捷操作和连接配置。现有连接会保留。
+        </p>
+      </section>
+    );
+  }
+
   return (
     <section className="settings-section ai-settings" aria-labelledby="ai-settings-heading">
       <div className="settings-label-row">
@@ -160,6 +193,15 @@ export function AiSettingsSection() {
           新建连接
         </button>
       </div>
+      <label className="toggle-row ai-enable-row">
+        <input
+          type="checkbox"
+          checked
+          onChange={(event) => onEnabledChange?.(event.target.checked)}
+        />
+        <span>启用 AI 助手</span>
+        <span className="ai-enable-state">已开启</span>
+      </label>
       <p className="settings-note">
         使用 OpenAI-compatible Chat Completions。API Key 由 Rust 使用 Windows DPAPI 保护，不会回传到界面。
       </p>

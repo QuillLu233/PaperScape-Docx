@@ -71,6 +71,8 @@ interface SettingsPanelProps {
   mediaSettings?: MediaSettings;
   mediaSessions?: MediaSessionSummary[];
   onMediaSettingsChange?: (patch: Partial<MediaSettings>) => void;
+  aiEnabled?: boolean;
+  onAiEnabledChange?: (value: boolean) => void;
 }
 
 const THEME_OPTIONS: Array<{ mode: ThemeMode; icon: IconName }> = [
@@ -124,6 +126,8 @@ export const SettingsPanel = memo(function SettingsPanel({
   onToggleFocus,
   onClose,
   documentMode = false,
+  aiEnabled = true,
+  onAiEnabledChange,
   mediaSettings,
   mediaSessions = [],
   onMediaSettingsChange,
@@ -213,7 +217,7 @@ export const SettingsPanel = memo(function SettingsPanel({
           ) : null}
         </section>
 
-        <AiSettingsSection />
+        <AiSettingsSection enabled={aiEnabled} onEnabledChange={onAiEnabledChange} />
 
         <AppearanceSettings
           appearance={appearance}

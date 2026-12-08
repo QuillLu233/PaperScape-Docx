@@ -4860,3 +4860,6 @@ body.is-text-dragging .tiptap {
 .ai-provider-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: -2px; }
 .ai-provider-row .text-button { padding: 2px 5px; border: 1px solid var(--line); border-radius: 3px; font-size: 8.5px; }
 .ai-provider-row .text-button:hover { border-color: var(--accent-line); }
+.ai-enable-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--ink-soft); font-size: 10.5px; }
+.ai-enable-row .ai-enable-state { margin-left: auto; color: var(--muted); font-size: 8.5px; }
+.ai-enable-state { color: var(--accent-strong); font-size: 9px; }

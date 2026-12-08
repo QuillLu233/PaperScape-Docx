@@ -20,6 +20,7 @@ import { MusicMini, MusicPanel } from './components/MusicConsole';
 import { useSystemMedia } from './media/useSystemMedia';
 import { AiAssistantPanel } from './ai/AiAssistantPanel';
 import type { AiAssistantTask } from './ai/types';
+import { useAiEnabled } from './ai/useAiEnabled';
 import { FocusOverlay } from './components/FocusOverlay';
 import { HistoryDialog } from './components/HistoryDialog';
 import { Icon } from './components/Icon';
@@ -180,13 +181,14 @@ export default function App() {
   const [focusMode, setFocusMode] = useState(false);
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
   const [aiTaskRequest, setAiTaskRequest] = useState<AiAssistantTask | null>(null);
+  const { aiEnabled, setAiEnabled } = useAiEnabled();
   const focusAutoFullscreenRef = useRef(false);
   const previousFocusModeRef = useRef(false);
 
   useEffect(() => {
     if (!focusMode) setMusicPanelOpen(false);
-    if (focusMode) setAiPanelOpen(false);
-  }, [focusMode]);
+    if (focusMode || !aiEnabled) setAiPanelOpen(false);
+  }, [aiEnabled, focusMode]);
   const [documentBarCollapsed, setDocumentBarCollapsed] = useState(
     () => window.localStorage.getItem('paperscape.documentBarCollapsed') === 'true',
   );
@@ -1155,6 +1157,8 @@ export default function App() {
   const settingsPanel = (
     <SettingsPanel
       open={rightOpen && !focusMode && !aiPanelOpen}
+      aiEnabled={aiEnabled}
+      onAiEnabledChange={setAiEnabled}
       documentMode={isDocumentMode}
       theme={themeMode}
       settings={settings}
@@ -1210,21 +1214,21 @@ export default function App() {
 
   const openAiPanel = useCallback(
     (task: AiAssistantTask | null = null) => {
-      if (!isProjectOpen && !isDocumentMode) return;
+      if (!aiEnabled || (!isProjectOpen && !isDocumentMode)) return;
       setAiTaskRequest(task);
       setAiPanelOpen(true);
     },
-    [isDocumentMode, isProjectOpen],
+    [aiEnabled, isDocumentMode, isProjectOpen],
   );
 
   const toggleAiPanel = useCallback(() => {
-    if (!isProjectOpen && !isDocumentMode) return;
+    if (!aiEnabled || (!isProjectOpen && !isDocumentMode)) return;
     if (aiPanelOpen) {
       setAiPanelOpen(false);
       return;
     }
     openAiPanel();
-  }, [aiPanelOpen, isDocumentMode, isProjectOpen, openAiPanel]);
+  }, [aiEnabled, aiPanelOpen, isDocumentMode, isProjectOpen, openAiPanel]);
 
   const closeAiPanel = useCallback(() => setAiPanelOpen(false), []);
 
@@ -1391,7 +1395,7 @@ export default function App() {
                     <EditorToolbar
                       editor={activeTiptapEditor}
                       onFind={() => activeEditorHandle.current?.openFind()}
-                      onToggleAi={toggleAiPanel}
+                      onToggleAi={aiEnabled ? toggleAiPanel : undefined}
                       aiOpen={aiPanelOpen}
                     />
                   </div>
@@ -1421,9 +1425,9 @@ export default function App() {
                       onDocZoomChange={setDocZoom}
                       onEditorReady={setLeftTiptapEditor}
                       onActivate={() => setActivePane('left')}
-                      onAiAction={handleAiAction}
-                      onAiMore={handleAiMore}
-                      onToggleAi={toggleAiPanel}
+                      onAiAction={aiEnabled ? handleAiAction : undefined}
+                      onAiMore={aiEnabled ? handleAiMore : undefined}
+                      onToggleAi={aiEnabled ? toggleAiPanel : undefined}
                       aiOpen={aiPanelOpen}
                       proofreadingEnabled={proofreading.enabled}
                       proofreadingDictionary={proofreading.dictionary}
@@ -1500,8 +1504,8 @@ export default function App() {
                             onDocZoomChange={setRightZoom}
                             onEditorReady={setRightTiptapEditor}
                             onActivate={() => setActivePane('right')}
-                            onAiAction={handleAiAction}
-                            onAiMore={handleAiMore}
+                            onAiAction={aiEnabled ? handleAiAction : undefined}
+                            onAiMore={aiEnabled ? handleAiMore : undefined}
                             header={
                               <SplitPaneHeader
                                 document={rightDocument}
@@ -1560,7 +1564,7 @@ export default function App() {
                 </div>
               </main>
             )}
-            {aiPanelOpen ? (
+            {aiPanelOpen && aiEnabled ? (
               <AiAssistantPanel
                 editor={activeTiptapEditor}
                 documentKey={activeDocumentView?.path ?? 'untitled-docx'}
@@ -1599,9 +1603,9 @@ export default function App() {
               docZoom={docZoom}
               onDocZoomChange={setDocZoom}
               onEditorReady={setLeftTiptapEditor}
-              onAiAction={handleAiAction}
-              onAiMore={handleAiMore}
-              onToggleAi={toggleAiPanel}
+              onAiAction={aiEnabled ? handleAiAction : undefined}
+              onAiMore={aiEnabled ? handleAiMore : undefined}
+              onToggleAi={aiEnabled ? toggleAiPanel : undefined}
               aiOpen={aiPanelOpen}
               proofreadingEnabled={proofreading.enabled}
               proofreadingDictionary={proofreading.dictionary}
@@ -1611,7 +1615,7 @@ export default function App() {
               onUpdate={updateActiveChapter}
             />
 
-            {aiPanelOpen ? (
+            {aiPanelOpen && aiEnabled ? (
               <AiAssistantPanel
                 editor={leftTiptapEditor}
                 documentKey={activeChapter?.id ?? 'untitled-chapter'}
