@@ -1,5 +1,5 @@
 import type { EnvironmentUiColors, UiColorMode } from '../types';
-import { mixColor } from './environmentPresets';
+import { contrastRatio, mixColor } from './environmentPresets';
 
 const UI_COLOR_VARS: Array<[keyof EnvironmentUiColors, string]> = [
   ['titlebar', '--ui-titlebar'],
@@ -43,6 +43,7 @@ const CORE_COLOR_VARS = [
   '--scroll-thumb',
   '--caret',
   '--selection',
+  '--selection-ink',
   '--proofreading',
 ];
 
@@ -59,6 +60,11 @@ export function resolveUiTheme(
 
 export function applyEnvironmentCss(colors: EnvironmentUiColors): void {
   const root = document.documentElement;
+  const selection = /^#[0-9a-f]{6}$/i.test(colors.selection) ? colors.selection : colors.accent;
+  const selectionInk =
+    contrastRatio(selection, colors.ink) >= contrastRatio(selection, colors.titlebar)
+      ? colors.ink
+      : colors.titlebar;
   const values: Record<string, string> = {
     '--bg': colors.titlebar,
     '--panel': colors.titlebar,
@@ -73,10 +79,11 @@ export function applyEnvironmentCss(colors: EnvironmentUiColors): void {
     '--accent-strong': colors.accentStrong,
     '--accent-soft': colors.accentSoft,
     '--accent-line': mixColor(colors.accent, colors.border, 0.5),
-    '--focus': colors.selection,
+    '--focus': selection,
     '--scroll-thumb': colors.scrollbar,
     '--caret': colors.caret,
-    '--selection': colors.selection,
+    '--selection': selection,
+    '--selection-ink': selectionInk,
     '--proofreading': colors.proofreading,
   };
   for (const [key, variable] of UI_COLOR_VARS) {

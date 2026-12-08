@@ -52,7 +52,7 @@ describe('V2 environment presets', () => {
     expect(christmas.uiColors.hover).toBe('#783840');
     expect(christmas.uiColors.selected).toBe('#8B434B');
     expect(christmas.uiColors.caret).toBe('#873244');
-    expect(christmas.uiColors.selection).toBe('#EAD0C3');
+    expect(christmas.uiColors.selection).toBe('#8B434B');
     expect(christmas.paper.color).toBe('#FFF7E9');
     expect(christmas.display.color).toBe('#533C35');
     expect(christmas.display.titleColor).toBe('#503038');

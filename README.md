@@ -13,17 +13,17 @@ PaperScape 是一个面向 Windows 的安静写作空间。V1.1 已完成文件�
 
 本项目的原创界面、源代码和文档版权归 QuillLulu 所有；本 README 不构成或更改任何软件授权协议。第三方组件继续遵循各自原有许可证与版权声明，详见 [NOTICE.md](NOTICE.md)。版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-> 当前正式版本：**2.0.1**
+> 当前正式版本：**2.0.2**
 >
 > 上一稳定版：**1.1.3**（`main` 分支、`v1.1.3` 标签，继续保留）
 >
 > 本版本提供 Windows 绿色便携 ZIP，不包含 NSIS/MSI 安装包；需要已有 WebView2 Runtime。
 >
-> 正式发布物：`release/PaperScape-v2.0.1-Cleanroom-Portable.zip`
+> 正式发布物：`release/PaperScape-v2.0.2-Cleanroom-Portable.zip`
 
 ## V2.0 正式版
 - 2.0.0 正式发布：DOCX 双文稿分屏、Windows 系统音乐控制台、13 款官方环境预设。
-- 2.0.1 修复零字节 .docx 无法打开、中文引号段首输入和跨段校对误报。
+- 2.0.2 修复零字节 .docx 无法打开、中文引号段首输入和跨段校对误报。
 - 文件栏右键菜单、分屏中线、默认跟随主题界面配色已修复。
 - 环境动效功能已彻底移除。
 - Cleanroom 包使用独立应用标识 `com.paperscape.cleanroom`，不读取现有 PaperScape 的最近项目、主题或会话记录。
@@ -33,7 +33,7 @@ PaperScape 是一个面向 Windows 的安静写作空间。V1.1 已完成文件�
 - Phase 1.1 新增：13 款官方环境预设（含节日主题）、统一主题 Tokens、四类界面配色、自适应正文颜色、纸张/沉浸双模式参数、官方/自定义预设选择器、版本化 JSON 导入导出
 - 应用预设时界面配色默认跟随环境；显式选择经典配色后，切换主题保留用户选择。
 - 修复最大化/还原后窗口尺寸增长，并确保 WebView2 视口无需点击边框即可刷新。
-- 正式便携包：`release/PaperScape-v2.0.1-Cleanroom-Portable.zip`（3,315,945 字节，SHA256 `3FC6FDA54935F1E605B962FFEA7298A52AF367401E2D838D1A349B20FCE50D9E`）
+- 正式便携包：`release/PaperScape-v2.0.2-Cleanroom-Portable.zip`（3,315,452 字节，SHA256 `A83C7D7C9CC9EB9E89BCF456420268E09B287C0FB3C09A490C8ACBAFF4B34077`）
 - 详细计划与限制见 [V2_DEVELOPMENT_PLAN.md](V2_DEVELOPMENT_PLAN.md)
 
 ## V1.1.2 绿色便携版

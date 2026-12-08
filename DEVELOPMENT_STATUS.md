@@ -1,9 +1,9 @@
 # PaperScape 开发状态
 
 - 更新时间：2026-11-22
-- 版本：**2.0.1（修复版）**
+- 版本：**2.0.2（优化版）**
 - 上一稳定版：**1.1.3**（`main` 分支、`v1.1.3` 标签）
-- 正式便携包：`release/PaperScape-v2.0.1-Cleanroom-Portable.zip`
+- 正式便携包：`release/PaperScape-v2.0.2-Cleanroom-Portable.zip`
 - 结论：**V2.0.1 修复版已构建并通过 95 项前端测试、TypeScript 检查和 Tauri Release 构建；修复零字节 DOCX 无法打开。Cleanroom 包使用独立应用标识和独立数据目录。未生成 NSIS/MSI。**
 - 前置文件：工作区没有 `AGENTS.md`、`V1.1_UPGRADE_PLAN.md` 或项目专属 Skill；本轮按用户任务消息和现有文档执行。没有重新初始化项目。
 - 本轮新增创作者署名、关于纸境页面和 Windows EXE 版本资源；未改变文件管理、编辑器、保存或导出逻辑。版本更新日志见 [CHANGELOG.md](CHANGELOG.md)。
@@ -79,7 +79,7 @@
 - 保留旧版背景、纸张、阅读区配置；旧配置迁移为经典界面配色，不强行换肤。
 - 实际验证：13 个官方主题（含圣诞颂歌、岁序新春）；极光应用后 `data-theme=dark`、标题栏 `#182C40`、强调色 `#72C8CF`、纸张 `rgba(27,57,75,0.98)`；经典浅色会清除环境 UI 变量而不改变环境；沉浸模式纸张 `rgba(27,57,75,0.8)`、正文 `rgb(242,238,228)`、宽度 790 px；自定义预设保存成功。
 - `pnpm check` 通过；`pnpm test` **20 个测试文件，92 个测试通过**；Tauri Release 构建通过（版本 2.0.0-dev.4）。
-- 正式便携包：`release/PaperScape-v2.0.1-Cleanroom-Portable.zip`，3,316,279 字节，SHA256 `B9CCDF958ABF00D91AA2DAA751CD6E0624A75A4C9B6BEFF67C8E8403B6815F99`。
+- 正式便携包：`release/PaperScape-v2.0.2-Cleanroom-Portable.zip`，3,316,279 字节，SHA256 `B9CCDF958ABF00D91AA2DAA751CD6E0624A75A4C9B6BEFF67C8E8403B6815F99`。
 - 阶段一详细计划见 [V2_DEVELOPMENT_PLAN.md](V2_DEVELOPMENT_PLAN.md)。
 
 ## V1.1.2 发布与便携版

@@ -99,7 +99,7 @@ export function createUiColors(seed: Pick<EnvironmentSeed, 'uiMain' | 'sidebar' 
     selected,
     scrollbar: mixColor(text, paper, dark ? 0.35 : 0.28),
     caret: seed.caret ?? accent,
-    selection: seed.selection ?? colorAlpha(selected, dark ? 0.42 : 0.28),
+    selection: seed.selection ?? accent,
     proofreading: dark ? '#d9b46a' : '#b07a2e',
   };
 }
@@ -267,7 +267,7 @@ const SEEDS: EnvironmentSeed[] = [
     hover: '#783840',
     selected: '#8B434B',
     caret: '#873244',
-    selection: '#EAD0C3',
+    selection: '#8B434B',
     titleColor: '#503038',
     gradientAccent: '#F1D5A0',
     group: 'festival',
