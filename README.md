@@ -33,7 +33,7 @@ PaperScape 是一个面向 Windows 的安静写作空间。V1.1 已完成文件�
 - Phase 1.1 新增：13 款官方环境预设（含节日主题）、统一主题 Tokens、四类界面配色、自适应正文颜色、纸张/沉浸双模式参数、官方/自定义预设选择器、版本化 JSON 导入导出
 - 应用预设时界面配色默认跟随环境；显式选择经典配色后，切换主题保留用户选择。
 - 修复最大化/还原后窗口尺寸增长，并确保 WebView2 视口无需点击边框即可刷新。
-- 正式便携包：`release/PaperScape-v2.0.4-Cleanroom-Portable.zip`（3,316,153 字节，SHA256 `5214B88A83D24AE01DB4241D8DB79F2F0BA8D1B3C7A013A53D538E2CC8BE6D73`）
+- 正式便携包：`release/PaperScape-v2.0.4-Cleanroom-Portable.zip`（3,316,079 字节，SHA256 `64A6E68E03A0B3D94F546D28DE27B8639E037B36D53FE64D25538590E7D4D5B5`）
 - 详细计划与限制见 [V2_DEVELOPMENT_PLAN.md](V2_DEVELOPMENT_PLAN.md)
 
 ## V1.1.2 绿色便携版
