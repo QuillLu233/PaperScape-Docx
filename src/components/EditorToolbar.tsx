@@ -1,7 +1,8 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import type { Editor } from '@tiptap/core';
+import type { FontRecord } from '../fonts/types';
 import { useEditorState } from '@tiptap/react';
-import { FONT_FAMILIES, FONT_SIZES, LINE_HEIGHTS } from '../editor/editorConfig';
+import { FONT_FAMILIES, FONT_SIZES, LINE_HEIGHTS, WRITING_FONT_OPTIONS } from '../editor/editorConfig';
 import { imageFileToDataUrl } from '../editor/image';
 import { Icon } from './Icon';
 
@@ -50,6 +51,9 @@ interface EditorToolbarProps {
   onFontFamilyChange?: (family: string) => void;
   onFontSizeChange?: (size: string) => void;
   onLineHeightChange?: (lineHeight: string) => void;
+  writingFontName?: string;
+  writingFonts?: FontRecord[];
+  onWritingFontChange?: (name: string) => void;
 }
 
 export function EditorToolbar({
@@ -60,6 +64,9 @@ export function EditorToolbar({
   onFontFamilyChange,
   onFontSizeChange,
   onLineHeightChange,
+  writingFontName = 'Microsoft YaHei UI',
+  writingFonts = [],
+  onWritingFontChange,
 }: EditorToolbarProps) {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState('');
@@ -204,6 +211,43 @@ export function EditorToolbar({
               {font.label}
             </option>
           ))}
+        </select>
+
+        <select
+          className="toolbar-select writing-font-select"
+          aria-label="写作字体"
+          title="写作字体（同步文档默认样式）"
+          value={writingFontName}
+          onChange={(event) => onWritingFontChange?.(event.target.value)}
+        >
+          <option value="">系统默认</option>
+          <optgroup label="常用写作字体">
+            {WRITING_FONT_OPTIONS.map((font) => (
+              <option key={font.name} value={font.name}>
+                {font.label}
+              </option>
+            ))}
+          </optgroup>
+          {writingFonts.length > 0 ? (
+            <optgroup label="系统字体">
+              {writingFonts
+                .filter(
+                  (font) =>
+                    !WRITING_FONT_OPTIONS.some((common) => common.name === font.name) &&
+                    font.name !== writingFontName,
+                )
+                .map((font) => (
+                  <option key={`${font.source}-${font.id}`} value={font.name}>
+                    {font.name}
+                  </option>
+                ))}
+            </optgroup>
+          ) : null}
+          {writingFontName &&
+          !WRITING_FONT_OPTIONS.some((font) => font.name === writingFontName) &&
+          !writingFonts.some((font) => font.name === writingFontName) ? (
+            <option value={writingFontName}>{writingFontName}</option>
+          ) : null}
         </select>
 
         <select
