@@ -248,6 +248,36 @@ export default function App() {
     },
     [isDocumentMode, updateSettings],
   );
+
+  const persistToolbarFont = useCallback(
+    (family: string) => {
+      const name = family.split(',')[0]?.trim().replace(/^["']|["']$/g, '');
+      if (!name) {
+        fonts.resetFont('editor');
+        return;
+      }
+      fonts.setFont('editor', { name, source: 'system' });
+    },
+    [fonts],
+  );
+
+  const persistToolbarFontSize = useCallback(
+    (size: string) => {
+      const parsed = Number.parseFloat(size);
+      if (Number.isFinite(parsed)) updateSettingsInMode({ fontSize: parsed });
+    },
+    [updateSettingsInMode],
+  );
+
+  const persistToolbarLineHeight = useCallback(
+    (lineHeight: string) => {
+      const parsed = Number.parseFloat(lineHeight);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        updateSettingsInMode({ lineHeight: parsed });
+      }
+    },
+    [updateSettingsInMode],
+  );
   const effectiveBackground = focusMode
     ? {
         ...appearance.background,
@@ -1173,6 +1203,7 @@ export default function App() {
     <SettingsPanel
       open={rightOpen && !focusMode}
       documentMode={isDocumentMode}
+      writingFontName={fonts.config.editor.name}
       theme={themeMode}
       settings={settings}
       appearance={appearance}
@@ -1373,6 +1404,9 @@ export default function App() {
                     <EditorToolbar
                       editor={activeTiptapEditor}
                       onFind={() => activeEditorHandle.current?.openFind()}
+                      onFontFamilyChange={persistToolbarFont}
+                      onFontSizeChange={persistToolbarFontSize}
+                      onLineHeightChange={persistToolbarLineHeight}
                     />
                   </div>
                 ) : null}

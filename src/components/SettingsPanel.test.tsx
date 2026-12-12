@@ -45,7 +45,7 @@ const baseProps = {
 };
 
 describe('SettingsPanel document mode', () => {
-  it('shows app-wide settings and background controls without project typography', () => {
+  it('shows app-wide settings, writing typography and background controls', () => {
     render(<SettingsPanel {...baseProps} />);
     expect(screen.getByText('文件模式')).toBeInTheDocument();
     expect(screen.getByText('写作模式')).toBeInTheDocument();
@@ -57,6 +57,7 @@ describe('SettingsPanel document mode', () => {
     expect(screen.getByText('自动保存')).toBeInTheDocument();
     expect(screen.getByText('手动保存')).toBeInTheDocument();
     expect(screen.getByText('文稿信息栏空闲后自动收起')).toBeInTheDocument();
-    expect(screen.queryByText('正文排版')).not.toBeInTheDocument();
+    expect(screen.getByText('正文排版')).toBeInTheDocument();
+    expect(screen.getByText('写作正文字体')).toBeInTheDocument();
   });
 });
