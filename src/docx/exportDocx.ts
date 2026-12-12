@@ -31,6 +31,8 @@ export interface DocxExportOptions {
   pageSize: DocxPageSize;
   fontFamily: string;
   fontSize: number;
+  /** Optional editor line-height, used as the DOCX paragraph fallback. */
+  lineHeight?: number;
   includeTitle: boolean;
 }
 
@@ -172,8 +174,12 @@ function paragraphOptions(
   const attrs = node.attrs ?? {};
   const lineHeight =
     typeof attrs.lineHeight === 'string' ? Number.parseFloat(attrs.lineHeight) : undefined;
+  const fallbackLineHeight =
+    typeof options.lineHeight === 'number' && Number.isFinite(options.lineHeight)
+      ? options.lineHeight
+      : 1.5;
   const normalizedLineHeight =
-    typeof lineHeight === 'number' && Number.isFinite(lineHeight) ? lineHeight : 1.5;
+    typeof lineHeight === 'number' && Number.isFinite(lineHeight) ? lineHeight : fallbackLineHeight;
   const firstLine = firstLineTwips(node, options);
   return {
     children: inlineChildren(node.content, context, skipped),
@@ -364,7 +370,15 @@ function buildDocument(
             language: { value: 'zh-CN' },
           },
           paragraph: {
-            spacing: { line: novel ? 360 : 276, after: 120 },
+            spacing: {
+              line:
+                typeof options.lineHeight === 'number' && Number.isFinite(options.lineHeight)
+                  ? Math.round(240 * options.lineHeight)
+                  : novel
+                    ? 360
+                    : 276,
+              after: 120,
+            },
           },
         },
       },

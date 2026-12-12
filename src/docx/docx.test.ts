@@ -59,6 +59,34 @@ describe('DOCX import and export', () => {
     expect(textNodes.some((node) => node.text.includes('斜体内容') && node.marks?.some((mark: any) => mark.type === 'italic'))).toBe(true);
   });
 
+  it('writes preferred font, size and line height into DOCX defaults', async () => {
+    const doc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: '字体同步' }] }],
+    };
+    const exported = await buildDocxBuffer([{ title: '字体', doc }], {
+      preset: 'standard',
+      pageSize: 'A4',
+      fontFamily: 'SimSun',
+      fontSize: 15,
+      lineHeight: 2,
+      includeTitle: false,
+    });
+    const zip = await JSZip.loadAsync(exported.data);
+    const styles = await zip.file('word/styles.xml')!.async('string');
+    expect(styles).toContain('SimSun');
+    expect(styles).toContain('w:sz w:val="30"');
+    expect(styles).toContain('w:line="480"');
+  });
+
+  it('preserves font-family in imported DOCX styles so writing fonts can round-trip', () => {
+    const clean = sanitizeDocxHtml(
+      '<p style="font-family: KaiTi; font-size: 18px; color: #333333">字体同步</p>',
+    );
+    expect(clean).toContain('font-family: KaiTi');
+    expect(clean).toContain('font-size: 18px');
+  });
+
   it('sanitizes scripts, handlers and external images', () => {
     const dirty = [
       '<p onclick="steal()">safe text</p>',

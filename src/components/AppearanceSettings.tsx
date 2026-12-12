@@ -585,7 +585,7 @@ export function AppearanceSettings({
             ))}
           </select>
         </div>
-        <p className="settings-note">只改变写作视图，不修改 DOCX 中的字体、字号或颜色。</p>
+        <p className="settings-note">这里只改变写作视图；写作字体和字号在「字体管理」中设置，并会作为 DOCX 默认样式同步。</p>
       </section>
 
       <section className="settings-section" aria-labelledby="saved-theme-heading">

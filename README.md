@@ -13,13 +13,13 @@ PaperScape 是一个面向 Windows 的安静写作空间。V1.1 已完成文件�
 
 本项目的原创界面、源代码和文档版权归 QuillLulu 所有；本 README 不构成或更改任何软件授权协议。第三方组件继续遵循各自原有许可证与版权声明，详见 [NOTICE.md](NOTICE.md)。版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-> 当前正式版本：**2.0.2**
+> 当前正式版本：**2.0.3**
 >
 > 上一稳定版：**1.1.3**（`main` 分支、`v1.1.3` 标签，继续保留）
 >
 > 本版本提供 Windows 绿色便携 ZIP，不包含 NSIS/MSI 安装包；需要已有 WebView2 Runtime。
 >
-> 正式发布物：`release/PaperScape-v2.0.2-Cleanroom-Portable.zip`
+> 正式发布物：`release/PaperScape-v2.0.3-Cleanroom-Portable.zip`
 
 ## V2.0 正式版
 - 2.0.0 正式发布：DOCX 双文稿分屏、Windows 系统音乐控制台、13 款官方环境预设。
@@ -33,7 +33,7 @@ PaperScape 是一个面向 Windows 的安静写作空间。V1.1 已完成文件�
 - Phase 1.1 新增：13 款官方环境预设（含节日主题）、统一主题 Tokens、四类界面配色、自适应正文颜色、纸张/沉浸双模式参数、官方/自定义预设选择器、版本化 JSON 导入导出
 - 应用预设时界面配色默认跟随环境；显式选择经典配色后，切换主题保留用户选择。
 - 修复最大化/还原后窗口尺寸增长，并确保 WebView2 视口无需点击边框即可刷新。
-- 正式便携包：`release/PaperScape-v2.0.2-Cleanroom-Portable.zip`（3,315,452 字节，SHA256 `A83C7D7C9CC9EB9E89BCF456420268E09B287C0FB3C09A490C8ACBAFF4B34077`）
+- 正式便携包：`release/PaperScape-v2.0.3-Cleanroom-Portable.zip`（3,316,206 字节，SHA256 `A8BEA154B0C40B7EB88CC69A21D35CCB79B324D793B64E2D615D2202D8EF9E5A`）
 - 详细计划与限制见 [V2_DEVELOPMENT_PLAN.md](V2_DEVELOPMENT_PLAN.md)
 
 ## V1.1.2 绿色便携版
@@ -92,7 +92,7 @@ PaperScape 是一个面向 Windows 的安静写作空间。V1.1 已完成文件�
 - 专注模式不重建 Tiptap 编辑器；退出后恢复原布局和显示设置。
 - 中文输入法组合状态下 Esc 优先取消候选，不误退出专注模式。
 - **字体管理**：读取 Windows 已安装字体；导入 TTF/OTF 到应用数据目录；界面字体与写作正文字体分开；中文/英文/数字预览；切换、移除、恢复默认。
-- 字体按需加载，不内置字体素材包；写作显示字体不改变 DOCX 实际字体设置，导出字体仍由导出对话框决定。
+- 字体按需加载，不内置字体素材包；写作字体、字号和行距会作为 DOCX 默认样式；已有行内字体优先，导出对话框仍可覆盖。
 - 无效字体文件会被拒绝；缺少中文字形时自动回退系统字体。
 
 ### 界面与启动（第二阶段）

@@ -36,6 +36,7 @@ const ALLOWED_STYLE_PROPERTIES = new Set([
   'line-height',
   'font-weight',
   'font-style',
+  'font-family',
   'font-size',
   'color',
 ]);

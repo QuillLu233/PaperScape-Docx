@@ -22,6 +22,12 @@ import {
   writeWorkspaceDocxAs,
 } from './api';
 
+export interface DocumentDocxDefaults {
+  fontFamily: string;
+  fontSize: number;
+  lineHeight?: number;
+}
+
 export interface RecoveryDraft {
   savedAt: number;
   path: string | null;
@@ -103,7 +109,15 @@ function emptyDocument(): OpenDocxState {
   };
 }
 
-export function useDocumentWorkspace(autoSave = true): DocumentWorkspace {
+const DEFAULT_DOCX_DEFAULTS: DocumentDocxDefaults = {
+  fontFamily: 'Calibri',
+  fontSize: 11,
+};
+
+export function useDocumentWorkspace(
+  autoSave = true,
+  docxDefaults: DocumentDocxDefaults = DEFAULT_DOCX_DEFAULTS,
+): DocumentWorkspace {
   const [root, setRoot] = useState<string | null>(null);
   const [tree, setTree] = useState<WorkspaceNode[]>([]);
   const [document, setDocument] = useState<OpenDocxState | null>(null);
@@ -321,13 +335,14 @@ export function useDocumentWorkspace(autoSave = true): DocumentWorkspace {
       {
         preset: 'standard',
         pageSize: 'A4',
-        fontFamily: 'Calibri',
-        fontSize: 11,
+        fontFamily: docxDefaults.fontFamily,
+        fontSize: docxDefaults.fontSize,
+        lineHeight: docxDefaults.lineHeight,
         includeTitle: false,
       },
     );
     return new Uint8Array(await blob.arrayBuffer());
-  }, []);
+  }, [docxDefaults.fontFamily, docxDefaults.fontSize, docxDefaults.lineHeight]);
 
   const saveAs = useCallback(async (): Promise<boolean> => {    if (!document) return false;
     setSaving(true);
