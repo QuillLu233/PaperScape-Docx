@@ -47,9 +47,20 @@ interface EditorToolbarProps {
   onFind: () => void;
   onToggleAi?: () => void;
   aiOpen?: boolean;
+  onFontFamilyChange?: (family: string) => void;
+  onFontSizeChange?: (size: string) => void;
+  onLineHeightChange?: (lineHeight: string) => void;
 }
 
-export function EditorToolbar({ editor, onFind, onToggleAi, aiOpen }: EditorToolbarProps) {
+export function EditorToolbar({
+  editor,
+  onFind,
+  onToggleAi,
+  aiOpen,
+  onFontFamilyChange,
+  onFontSizeChange,
+  onLineHeightChange,
+}: EditorToolbarProps) {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState('');
 
@@ -185,6 +196,7 @@ export function EditorToolbar({ editor, onFind, onToggleAi, aiOpen }: EditorTool
             const family = event.target.value;
             if (family) editor.chain().focus().setFontFamily(family).run();
             else editor.chain().focus().unsetFontFamily().run();
+            onFontFamilyChange?.(family);
           }}
         >
           {FONT_FAMILIES.map((font) => (
@@ -203,6 +215,7 @@ export function EditorToolbar({ editor, onFind, onToggleAi, aiOpen }: EditorTool
             const size = event.target.value;
             if (size) editor.chain().focus().setFontSize(size).run();
             else editor.chain().focus().unsetFontSize().run();
+            onFontSizeChange?.(size);
           }}
         >
           <option value="">默认</option>
@@ -271,7 +284,10 @@ export function EditorToolbar({ editor, onFind, onToggleAi, aiOpen }: EditorTool
           aria-label="段落行距"
           title="段落行距"
           value={state?.lineHeight ?? ''}
-          onChange={(event) => setBlockAttribute('lineHeight', event.target.value || null)}
+          onChange={(event) => {
+            setBlockAttribute('lineHeight', event.target.value || null);
+            onLineHeightChange?.(event.target.value);
+          }}
         >
           {LINE_HEIGHTS.map((item) => (
             <option key={item.label} value={item.value}>

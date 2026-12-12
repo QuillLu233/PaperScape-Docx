@@ -4922,3 +4922,6 @@ body.is-text-dragging .tiptap {
 .ai-enable-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--ink-soft); font-size: 10.5px; }
 .ai-enable-row .ai-enable-state { margin-left: auto; color: var(--muted); font-size: 8.5px; }
 .ai-enable-state { color: var(--accent-strong); font-size: 9px; }
+.settings-font-row { display: flex; align-items: center; gap: 7px; margin-top: 7px; color: var(--ink-soft); font-size: 10px; }
+.settings-font-row strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 500; }
+.settings-font-row .text-button { margin-left: auto; }

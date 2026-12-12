@@ -49,7 +49,7 @@ PaperScape 是一个面向 Windows 的安静写作空间。V1.1 已完成文件�
 - 数据目录：`%LOCALAPPDATA%\com.paperscape.dev21\EBWebView`
 - 2.0 正式包已冻结在 `release/2.0/packages/`，2.1 开发包不会读取 2.0、1.1 的最近项目、主题或会话记录。
 - 构建与隔离检查见 [V2.1_DEVELOPMENT.md](V2.1_DEVELOPMENT.md)。
-- 2.1 终测包：`release/2.1-rc/PaperScape-v2.1.0-rc.3-Portable.zip`（`com.paperscape.cleanroom`，继承 2.0 记忆）。
+- 2.1 终测包：`release/2.1-rc/PaperScape-v2.1.0-rc.4-Portable.zip`（`com.paperscape.cleanroom`，继承 2.0 记忆）。
 
 ### AI 与模型（阶段 1–2）
 

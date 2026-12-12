@@ -73,6 +73,7 @@ interface SettingsPanelProps {
   onMediaSettingsChange?: (patch: Partial<MediaSettings>) => void;
   aiEnabled?: boolean;
   onAiEnabledChange?: (value: boolean) => void;
+  writingFontName?: string;
 }
 
 const THEME_OPTIONS: Array<{ mode: ThemeMode; icon: IconName }> = [
@@ -128,6 +129,7 @@ export const SettingsPanel = memo(function SettingsPanel({
   documentMode = false,
   aiEnabled = true,
   onAiEnabledChange,
+  writingFontName = 'Microsoft YaHei UI',
   mediaSettings,
   mediaSessions = [],
   onMediaSettingsChange,
@@ -267,8 +269,7 @@ export const SettingsPanel = memo(function SettingsPanel({
           <p className="settings-note">界面会保持安静的暖纸色，深色模式同样低对比。</p>
         </section>
 
-        {!documentMode ? (
-          <section className="settings-section" aria-labelledby="typography-heading">
+        <section className="settings-section" aria-labelledby="typography-heading">
             <div className="settings-label-row">
               <h3 id="typography-heading" className="settings-label">
                 正文排版
@@ -337,8 +338,17 @@ export const SettingsPanel = memo(function SettingsPanel({
             >
               让文字慢下来。
             </div>
-          </section>
-        ) : null}
+          <div className="settings-font-row">
+            <span>写作正文字体</span>
+            <strong>{writingFontName}</strong>
+            <button type="button" className="text-button" onClick={onManageFonts}>
+              选择…
+            </button>
+          </div>
+          <p className="settings-note">
+            字体和字号会作为 DOCX 默认样式；文档中已有行内字体优先，不会被强制覆盖。
+          </p>
+        </section>
 
         <section className="settings-section" aria-labelledby="interface-heading">
           <h3 id="interface-heading" className="settings-label">
@@ -452,7 +462,7 @@ export const SettingsPanel = memo(function SettingsPanel({
         </section>
 
         <div className="settings-version">
-          <span>2.1.0-rc.3</span>
+          <span>2.1.0-rc.4</span>
           <span>终测版</span>
         </div>
       </div>
