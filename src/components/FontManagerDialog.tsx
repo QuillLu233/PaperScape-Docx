@@ -223,7 +223,7 @@ export function FontManagerDialog({
             请确认你拥有该字体的使用授权。缺少中文字形的字体将自动使用系统中文回退字体。
           </p>
           <p className="font-license">
-            写作字体只改变编辑器显示，不改变 DOCX 原有字体设置；导出字体由“导出 Word 文档”中的字体选项决定。
+            写作字体同时用于编辑器显示和 DOCX 默认字体；已有行内字体会优先保留，导出时也可以在“导出 Word 文档”中覆盖。
           </p>
         </div>
       </div>

@@ -5,6 +5,9 @@ interface DocxExportDialogProps {
   chapterTitle: string;
   chapterCount: number;
   busy: boolean;
+  defaultFontFamily?: string;
+  defaultFontSize?: number;
+  defaultLineHeight?: number;
   onExport: (options: DocxExportOptions, scope: 'current' | 'all') => void;
   onClose: () => void;
 }
@@ -23,19 +26,22 @@ export function DocxExportDialog({
   chapterTitle,
   chapterCount,
   busy,
+  defaultFontFamily = 'Calibri',
+  defaultFontSize = 11,
+  defaultLineHeight,
   onExport,
   onClose,
 }: DocxExportDialogProps) {
   const [scope, setScope] = useState<'current' | 'all'>('current');
   const [preset, setPreset] = useState<DocxPreset>('standard');
   const [pageSize, setPageSize] = useState<DocxPageSize>('A4');
-  const [fontFamily, setFontFamily] = useState('Calibri');
-  const [fontSize, setFontSize] = useState(11);
+  const [fontFamily, setFontFamily] = useState(defaultFontFamily);
+  const [fontSize, setFontSize] = useState(defaultFontSize);
   const [includeTitle, setIncludeTitle] = useState(true);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onExport({ preset, pageSize, fontFamily, fontSize, includeTitle }, scope);
+    onExport({ preset, pageSize, fontFamily, fontSize, lineHeight: defaultLineHeight, includeTitle }, scope);
   };
 
   return (
@@ -127,6 +133,9 @@ export function DocxExportDialog({
               value={fontFamily}
               onChange={(event) => setFontFamily(event.target.value)}
             >
+              {!FONT_OPTIONS.some(([value]) => value === fontFamily) ? (
+                <option value={fontFamily}>{fontFamily}（写作字体）</option>
+              ) : null}
               {FONT_OPTIONS.map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -141,6 +150,9 @@ export function DocxExportDialog({
               value={fontSize}
               onChange={(event) => setFontSize(Number(event.target.value))}
             >
+              {!SIZE_OPTIONS.includes(fontSize as (typeof SIZE_OPTIONS)[number]) ? (
+                <option value={fontSize}>{fontSize} pt（写作字号）</option>
+              ) : null}
               {SIZE_OPTIONS.map((size) => (
                 <option key={size} value={size}>
                   {size} pt
@@ -159,7 +171,7 @@ export function DocxExportDialog({
         </div>
 
         <p className="settings-note">
-          导出的是真正的 Office Open XML（.docx）；软件背景、纸张颜色和界面主题不会写入文档。
+          导出的是真正的 Office Open XML（.docx）；默认字体和行距来自写作偏好，软件背景、纸张颜色和界面主题不会写入文档。
         </p>
 
         <div className="modal-actions">

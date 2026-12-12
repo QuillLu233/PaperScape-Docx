@@ -35,6 +35,11 @@ import { useProjectAppearance } from './appearance/useProjectAppearance';
 import { DEFAULT_APPEARANCE } from './appearance/presets';
 import { loadProjectAppearance, saveProjectAppearance } from './appearance/storage';
 import { DEFAULT_SETTINGS } from './types';
+import {
+  editorPxToDocxPt,
+  loadWritingPreferences,
+  saveWritingPreferences,
+} from './settings/writingPreferences';
 import type { ProjectAppearance } from './types';
 import type { DocxExportOptions } from './docx/exportDocx';
 import type { ImportedDocx } from './docx/importDocx';
@@ -80,8 +85,15 @@ export default function App() {
   const [documentBarAutoCollapse, setDocumentBarAutoCollapse] = useState(
     () => window.localStorage.getItem('paperscape.documentBarAutoCollapse') !== 'false',
   );
+  const fonts = useFonts();
+  const [writingSettings, setWritingSettings] = useState(loadWritingPreferences);
   const projectController = useProject(saveMode === 'auto');
-  const documentController = useDocumentWorkspace(saveMode === 'auto');
+  const documentDocxDefaults = {
+    fontFamily: fonts.config.editor.name || 'Calibri',
+    fontSize: editorPxToDocxPt(writingSettings.fontSize),
+    lineHeight: writingSettings.lineHeight,
+  };
+  const documentController = useDocumentWorkspace(saveMode === 'auto', documentDocxDefaults);
   const {
     recentItems,
     document: activeDocument,
@@ -112,7 +124,7 @@ export default function App() {
     setDefaultDocumentsDir,
     isOpen: isDocumentMode,
   } = documentController;
-  const rightDocumentController = useDocumentWorkspace(saveMode === 'auto');
+  const rightDocumentController = useDocumentWorkspace(saveMode === 'auto', documentDocxDefaults);
   const {
     document: rightDocument,
     saving: rightDocumentSaving,
@@ -164,7 +176,6 @@ export default function App() {
     projectPath,
   } = projectController;
   const { mode: themeMode, resolved: themeResolved, setMode: setThemeMode } = useTheme();
-  const fonts = useFonts();
   const proofreading = useProofreading();
   const [musicPanelOpen, setMusicPanelOpen] = useState(false);
   const media = useSystemMedia(musicPanelOpen);
@@ -232,7 +243,18 @@ export default function App() {
   const appearance = isDocumentMode
     ? documentAppearance
     : project?.appearance ?? DEFAULT_APPEARANCE;
-  const settings = isDocumentMode ? DEFAULT_SETTINGS : project?.settings ?? DEFAULT_SETTINGS;
+  const settings = isDocumentMode ? writingSettings : project?.settings ?? writingSettings;
+  const updateSettingsInMode = useCallback(
+    (patch: Partial<typeof DEFAULT_SETTINGS>) => {
+      setWritingSettings((current) => {
+        const next = { ...current, ...patch };
+        saveWritingPreferences(next);
+        return next;
+      });
+      if (!isDocumentMode) updateSettings(patch);
+    },
+    [isDocumentMode, updateSettings],
+  );
   const effectiveBackground = focusMode
     ? {
         ...appearance.background,
@@ -1177,7 +1199,7 @@ export default function App() {
       onExportEnvironment={exportEnvironment}
       onImportEnvironment={importEnvironment}
       onRestoreDefaultEnvironment={restoreDefaultEnvironment}
-      onSettingsChange={updateSettings}
+      onSettingsChange={updateSettingsInMode}
       onModeChange={changeWritingMode}
       onBackgroundChange={updateBackground}
       onReadingOpacityChange={setReadingOpacity}
@@ -1891,6 +1913,9 @@ export default function App() {
           chapterTitle={activeChapter?.title ?? '当前章节'}
           chapterCount={chapters.length}
           busy={exportBusy}
+          defaultFontFamily={fonts.config.editor.name || 'Calibri'}
+          defaultFontSize={editorPxToDocxPt(settings.fontSize)}
+          defaultLineHeight={settings.lineHeight}
           onExport={(options, scope) => void handleDocxExport(options, scope)}
           onClose={() => {
             if (!exportBusy) setExportOpen(false);
