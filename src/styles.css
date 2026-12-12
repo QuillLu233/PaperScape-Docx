@@ -4561,3 +4561,5 @@ body.is-text-dragging .tiptap {
 .settings-font-row { display: flex; align-items: center; gap: 7px; margin-top: 7px; color: var(--ink-soft); font-size: 10px; }
 .settings-font-row strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 500; }
 .settings-font-row .text-button { margin-left: auto; }
+
+.writing-font-select { max-width: 112px; }

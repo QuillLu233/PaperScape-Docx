@@ -20,6 +20,15 @@ export const FONT_FAMILIES = [
   { label: '英文衬线', value: 'Georgia, "Times New Roman", serif' },
 ] as const;
 
+export const WRITING_FONT_OPTIONS = [
+  { label: '微软雅黑', name: 'Microsoft YaHei' },
+  { label: '宋体', name: 'SimSun' },
+  { label: '楷体', name: 'KaiTi' },
+  { label: '等线', name: 'DengXian' },
+  { label: '黑体', name: 'SimHei' },
+  { label: 'Georgia', name: 'Georgia' },
+] as const;
+
 export const FONT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32] as const;
 
 export const LINE_HEIGHTS = [
