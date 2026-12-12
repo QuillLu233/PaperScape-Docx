@@ -1211,6 +1211,7 @@ export default function App() {
       open={rightOpen && !focusMode && !aiPanelOpen}
       aiEnabled={aiEnabled}
       onAiEnabledChange={setAiEnabled}
+      writingFontName={fonts.config.editor.name}
       documentMode={isDocumentMode}
       theme={themeMode}
       settings={settings}
