@@ -29,7 +29,6 @@ describe('EditorToolbar writing preferences', () => {
     const onFontFamilyChange = vi.fn();
     const onFontSizeChange = vi.fn();
     const onLineHeightChange = vi.fn();
-    const onWritingFontChange = vi.fn();
     render(
       <EditorToolbar
         editor={editor}
@@ -37,8 +36,6 @@ describe('EditorToolbar writing preferences', () => {
         onFontFamilyChange={onFontFamilyChange}
         onFontSizeChange={onFontSizeChange}
         onLineHeightChange={onLineHeightChange}
-        writingFontName="SimSun"
-        onWritingFontChange={onWritingFontChange}
       />,
     );
 
@@ -47,11 +44,9 @@ describe('EditorToolbar writing preferences', () => {
     });
     fireEvent.change(screen.getByLabelText('字号'), { target: { value: '24px' } });
     fireEvent.change(screen.getByLabelText('段落行距'), { target: { value: '2.1' } });
-    fireEvent.change(screen.getByLabelText('写作字体'), { target: { value: 'KaiTi' } });
 
     expect(onFontFamilyChange).toHaveBeenCalledWith('KaiTi, STKaiti, serif');
     expect(onFontSizeChange).toHaveBeenCalledWith('24px');
     expect(onLineHeightChange).toHaveBeenCalledWith('2.1');
-    expect(onWritingFontChange).toHaveBeenCalledWith('KaiTi');
   });
 });
