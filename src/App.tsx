@@ -261,23 +261,6 @@ export default function App() {
     [fonts],
   );
 
-  const persistWritingFontName = useCallback(
-    (name: string) => {
-      if (!name) {
-        fonts.resetFont('editor');
-        return;
-      }
-      const record = fonts.fonts.find((font) => font.name === name);
-      fonts.setFont(
-        'editor',
-        record
-          ? { name: record.name, source: record.source, id: record.id, path: record.path }
-          : { name, source: 'system' },
-      );
-    },
-    [fonts],
-  );
-
   const persistToolbarFontSize = useCallback(
     (size: string) => {
       const parsed = Number.parseFloat(size);
@@ -1424,9 +1407,6 @@ export default function App() {
                       onFontFamilyChange={persistToolbarFont}
                       onFontSizeChange={persistToolbarFontSize}
                       onLineHeightChange={persistToolbarLineHeight}
-                      writingFontName={fonts.config.editor.name}
-                      writingFonts={fonts.fonts}
-                      onWritingFontChange={persistWritingFontName}
                     />
                   </div>
                 ) : null}
